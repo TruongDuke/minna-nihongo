@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đề tổng ôn ngữ pháp Minna</title>
+<style>
+:root{--bg:#fafaf7;--card:#fff;--ink:#1c1c1a;--mute:#6b6b66;--line:#dcdcd4;--accent:#c2410c;--ok:#15803d;--bad:#b91c1c;--okbg:#e8f5ec;--badbg:#fbeaea}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#222220;--ink:#f1f1ec;--mute:#a1a19a;--line:#3a3a36;--accent:#fb923c;--ok:#4ade80;--bad:#f87171;--okbg:#17301f;--badbg:#3a1c1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+h2{font-size:17px;margin:28px 0 4px;padding-top:8px;border-top:2px solid var(--line)}
+.sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.panel b{display:block;margin:10px 0 6px}.panel b:first-child{margin-top:0}
+.chip{display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border:1px solid var(--line);border-radius:16px;cursor:pointer;font-size:14px;user-select:none}
+.chip input{margin-right:4px}
+button{font:inherit;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.q .no{color:var(--mute);font-size:13px}
+.q .p{font-size:20px;margin:2px 0 8px}
+.q .pv{font-size:17px;margin:2px 0 8px}
+.q input[type=text],.q textarea{width:100%;font:inherit;font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.q textarea{min-height:64px}
+.opt{display:block;padding:7px 10px;margin:4px 0;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:18px}
+.opt input{margin-right:8px}
+.q.ok{border-color:var(--ok);background:var(--okbg)}
+.q.bad{border-color:var(--bad);background:var(--badbg)}
+.res{margin-top:8px;font-size:15px}
+.res .a{font-size:18px;font-weight:600}
+.good{color:var(--ok);font-weight:600}.wrong{color:var(--bad);font-weight:600}
+.mark button{margin-right:6px}
+.mark button.on-ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.mark button.on-bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.big{font-size:32px;font-weight:700}
+.hint{color:var(--mute);font-size:14px}
+.wl div{margin:4px 0;padding:6px 10px;border-radius:8px;background:var(--badbg);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>Đề tổng ôn ngữ pháp Minna</h1>
+<p class="sub">Gồm các mẫu bạn đã học: cho nhận, ghép động từ, thể て/た, ことが ある/ことに する, trợ từ… Mỗi lần tạo là một đề khác. Gõ đáp án bằng hiragana.</p>
+
+<div class="panel" id="setup">
+  <b>Độ dài</b>
+  <label class="chip"><input type="radio" name="len" value="60" checked>Đầy đủ, khoảng 55 câu (~45 phút)</label>
+  <label class="chip"><input type="radio" name="len" value="30">Ngắn, khoảng 28 câu (~20 phút)</label>
+  <b>Ưu tiên</b>
+  <label class="chip"><input type="checkbox" id="errfirst">Ưu tiên các câu đã sai ở đề trước <span id="errn" class="hint"></span></label>
+  <div style="margin-top:12px"><button class="pri" onclick="make()">Tạo đề</button></div>
+</div>
+
+<div id="sum"></div>
+<div id="test"></div>
+<div id="foot"></div>
+</main>
+
+<script>
+const Q = [["Hôm qua tôi đã xem phim", "きのう えいがを ＿。 (みます)", "みました", "quá khứ sau きのう"], ["Tôi muốn có xe mới", "わたしは あたらしい くるまが ＿です。", "ほしい", "N が ほしい"], ["Bạn tôi muốn có xe mới (nhìn từ ngoài)", "ともだちは あたらしい くるまを ＿います。", "ほしがって", "ほしがる (người thứ ba)"], ["Tôi muốn đi Nhật", "わたしは にほんへ ＿です。 (いきます)", "いきたい", "V たい"], ["Bạn tôi muốn đi Nhật", "ともだちは にほんへ ＿います。 (いきます)", "いきたがって", "V たがる"], ["Vừa nghe nhạc vừa học", "おんがくを き＿ べんきょうします。", "ながら", "V ながら"], ["Ăn sáng xong rồi đi học", "あさごはんを たべ＿、がっこうへ いきます。", "て", "nối V bằng て"], ["Phòng này yên tĩnh và đẹp", "この へやは しずか＿、きれいです。", "で", "nối tính từ な bằng で"], ["Cái này rẻ và ngon", "これは やす＿、おいしいです。", "くて", "nối tính từ い bằng くて"], ["Viết chữ đẹp", "きれい＿ かきます。", "に", "tính từ な + に + V"], ["Cắt giấy nhỏ bằng kéo", "はさみで かみを ちいさ＿ きります。", "く", "tính từ い + く + V"], ["Tôi hiểu tiếng Nhật", "にほんご＿ わかります。", "が", "が với わかる"], ["Tôi thích âm nhạc", "おんがく＿ すきです。", "が", "が với すき"], ["Mỗi sáng tôi chạy bộ", "まいあさ ジョギングして＿。", "います", "V ています (thói quen)"], ["Chị ấy đã kết hôn", "かのじょは けっこん＿ います。", "して", "V ています (trạng thái)"], ["Bạn biết không? — Không, tôi không biết", "しっていますか。 いいえ、＿。", "しりません", "phủ định của しる"], ["Không được chụp ảnh ở đây", "ここで しゃしんを とっ＿は いけません。", "て", "V てはいけません"], ["Xin hãy viết tên ở đây", "ここに なまえを かい＿ ください。", "て", "V てください"], ["Tôi thử ăn", "にほんりょうりを たべて＿ます。", "み", "V てみます"], ["Tôi làm cho bạn xem", "ダンスを やって＿ます。", "みせ", "V てみせます"], ["Trời mưa, gió to, nên ở nhà", "あめも ふっている＿、かぜも つよい＿、いえに います。", "し", "V し (liệt kê lý do)"], ["Táo, chuối… (ví dụ)", "りんご＿ バナナ＿ かいました。", "とか", "N とか N とか"], ["Tôi từng đi Nhật", "にほんへ いった＿ あります。", "ことが", "V たことがある"], ["Tôi quyết định sống ở Nhật", "にほんに すむ＿ します。", "ことに", "V ることにする"], ["Tháng sau được quyết định đi Hokkaido (bên ngoài quyết)", "らいげつ ほっかいどうへ いく＿ なりました。", "ことに", "V ることになる"], ["Tôi vừa ăn xong", "いま ごはんを たべた＿です。", "ばかり|ところ", "V たばかり"], ["Tôi vừa mới ăn xong (đúng lúc đó)", "ちょうど ごはんを たべた＿です。", "ところ", "V たところ"], ["Đi mua sắm", "デパートへ かいもの＿ いきます。", "に", "V bỏ ます + に いきます"], ["Cái bút này dễ viết", "この ペンは かき＿です。", "やすい", "V bỏ ます + やすい"], ["Ăn quá nhiều", "たべ＿ました。", "すぎ", "V bỏ ます + すぎる"], ["Mua nước rồi quay lại", "コンビニで ジュースを かって＿。", "きます", "V てきます"], ["Xin phép về trước", "さきに ＿。", "しつれいします", "chào khi tan làm"], ["Con chó ở trong phòng", "いぬは へやに ＿。", "います", "いる (người, động vật)"], ["Quyển sách ở trên bàn", "ほんは つくえの うえに ＿。", "あります", "ある (đồ vật)"], ["Pin ở trong hộp", "はこの ＿に でんちが あります。", "なか", "vị trí"], ["Công viên ở cạnh hiệu sách", "ほんやの ＿に こうえんが あります。", "となり", "vị trí"], ["Vì trời mưa nên không đi", "あめ＿、でかけません。", "なので", "~ので (N + なので)"], ["Bạn tôi nói 'cảm ơn', mình đáp thân mật", "「ありがとう」 「＿」", "いいよ", "đáp lời cảm ơn"], ["Dạo này bận", "＿ いそがしいです。", "このごろ", "このごろ"], ["Hôm nọ gặp bạn", "＿ ともだちに あいました。", "このあいだ", "このあいだ"], ["Xin lỗi, bạn chờ giúp: rút gọn まってください", "＿ 。", "まって", "まって = まってください"], ["Đang chờ (thân mật): まっています", "＿ 。", "まってる", "まっている → まってる"], ["Hỏi xin phép thân mật: V てもいいですか", "ここで たべて＿？", "いい", "V ていい？"], ["Mấy người nhỉ? (nhớ lại)", "なんにん＿？", "っけ", "~っけ"], ["Triệu chứng: ho", "＿が でます。 (ho)", "せき", "triệu chứng"], ["Nơi đó thế nào? Trả lời: yên tĩnh", "どんな ところですか。 しずか＿ ところです。", "な", "Adj + ところ"], ["Hơn nữa, thêm nữa (= また)", "＿ ひとつ おねがいします。", "さらに", "さらに = また"], ["Đọc được thì đọc được, nhưng chỉ từ đơn giản", "よめる＿ よめる けど、かんたんな ことば だけ よめます。", "ことは", "V ることは V けど"], ["Tất cả những gì về Nhật Bản", "にほん＿ こと", "の", "N の こと"], ["Đừng bận tâm", "＿。", "きにしないで", "気にしないで"], ["Chủ nhà mời ăn, mình đáp khi bắt đầu ăn", "＿。", "いただきます", "khi ăn"], ["Cho bạn bông hoa", "わたしは ともだちに はなを ＿。", "あげます", "あげる"], ["Bạn cho tôi bông hoa", "ともだちは わたしに はなを ＿。", "くれました", "くれる (người khác → mình)"], ["Tôi nhận quà từ bạn", "わたしは ともだちに おみやげを ＿。", "もらいました", "もらう"], ["Nhận máy tính từ công ty (tổ chức)", "かいしゃ＿ パソコンを もらいました。", "から", "N (tổ chức) から もらう"], ["Nhận quà từ bạn (người)", "ともだち＿ おみやげを もらいました。", "に|から", "N (người) に もらう"], ["Rửa tay xong rồi mới ăn", "てを あらって＿ たべます。", "から", "V てから"], ["Đọc xong cả quyển sách", "ほんを よみ＿ ました。", "おわり|あげ", "V bỏ ます + おわる / あげる"], ["Đột nhiên mưa rơi", "あめが ふり＿ ました。", "だし", "V bỏ ます + だす"], ["Bắt đầu nấu cơm", "ごはんを つくり＿ ます。", "はじめ", "V bỏ ます + はじめる"], ["Đọc dở rồi ngủ", "ほんを よみ＿ ねました。", "かけて", "V bỏ ます + かける"], ["Tiếp tục làm việc", "やすまないで はたらき＿ ます。", "つづけ", "V bỏ ます + つづける"], ["Viết lại cho đúng", "まちがえたので かき＿ ます。", "なおし", "V bỏ ます + なおす"], ["Cách đọc", "この かんじの よみ＿を おしえてください。", "かた", "V bỏ ます + かた"], ["Mẹ nói với con: ăn nhanh lên", "はやく たべ＿。", "なさい", "V bỏ ます + なさい"], ["Đi chụp ảnh ở công viên", "こうえんへ しゃしんを とり＿ いきます。", "に", "V bỏ ます + に いきます"], ["Thuốc đắng nên khó uống", "この くすりは にがいので のみ＿です。", "にくい", "V bỏ ます + にくい"], ["Đồ ăn Nhật quá ngon (Ai + すぎる)", "にほんりょうりは おいし＿ ます。", "すぎ", "Ai bỏ い + すぎる"], ["Chị ấy quá đẹp (Ana + すぎる)", "あのひとは きれい＿ ます。", "すぎ", "Ana + すぎる"], ["Cuối tuần dọn dẹp, giặt giũ... (liệt kê)", "せんたくしたり、そうじ＿ します。", "したり", "V たり V たり します"], ["Xem phim, đọc sách... (liệt kê)", "えいがを みたり、ほんを ＿ します。", "よんだり", "V たり (chia よむ)"], ["Sáng dậy, rửa mặt, rồi ăn (nối て)", "あさ おきて、かおを あらって、ごはんを ＿。", "たべます", "V て V て V"], ["Khó nhớ, khó viết (nối tính từ い cùng chiều)", "かんじは おぼえにくく＿、かきにくいです。", "て", "Ai bỏ い + くて"], ["Ngon nhưng đắt (trái chiều)", "これは おいしい＿、たかいです。", "ですが|が", "~が (nhưng)"], ["Thỉnh thoảng có lúc không ăn sáng", "ときどき あさごはんを たべない＿ あります。", "ことが", "V る/ない ことが ある"], ["Công ty quyết định đi Hồ Chí Minh (người khác quyết)", "かいしゃの めいれいで、ホーチミンへ いく＿ なりました。", "ことに", "V ることになる"], ["Mình quyết định chạy mỗi ngày", "まいにち はしる＿ しました。", "ことに", "V ることにする"], ["Đang đúng lúc ăn thì có điện thoại", "ごはんを たべている＿ に でんわが きました。", "さいちゅう", "V ている さいちゅうに"], ["Lúc nãy ăn cơm rồi", "＿ ごはんを たべました。", "さっき", "さっき"], ["Mang ô đến", "あした かさを もって＿。", "きます", "V てきます (mang đến)"], ["Trời lạnh dần lên", "さむく なって＿ました。", "き", "V てきます (thay đổi dần)"], ["Đeo kính", "めがねを ＿。", "かけます", "かける (đeo)"], ["Khóa cửa bằng chìa", "かぎを ＿。", "かけます", "かける (khóa)"], ["Mặc quần (đồ phần dưới)", "ズボンを ＿。", "はきます", "はく (mặc đồ dưới)"], ["Ghi chép bài giảng", "じゅぎょうで ノートを ＿。", "とります", "とる (ghi chép)"], ["Gặp bạn", "ともだち＿ あいます。", "に|と", "N に あう"], ["Hỏi thầy giáo", "せんせい＿ ききます。", "に", "N に きく (hỏi)"], ["Nghe radio", "ラジオ＿ ききます。", "を", "N を きく (nghe)"], ["Thích bơi", "およぐ＿ が すきです。", "の", "V の が すき"], ["Đi bộ thì vất vả", "あるく＿は たいへんです。", "の", "V の は"], ["Tiện cho việc tra cứu", "しらべる＿ に べんりです。", "の", "V の に"], ["Không biết là mình quên chìa khóa", "かぎを わすれた＿を しりませんでした。", "の", "V の を"], ["Nói dối", "うそ＿ いいます。", "を", "いう (を)"], ["Nói với thầy giáo", "せんせい＿ いいます。", "に", "いう (に)"], ["Dẫn lời nói", "かれは「ありがとう」＿ いっています。", "と", "「…」と いう"], ["Viết báo cáo bằng tiếng Nhật", "にほんご＿ レポートを かきます。", "で", "N で (ngôn ngữ)"], ["Ăn bằng đũa", "はし＿ たべます。", "で", "N で (dụng cụ)"], ["Học ở trường", "がっこう＿ べんきょうします。", "で", "N で (nơi chốn)"], ["Nghỉ làm vì bệnh", "びょうき＿ かいしゃを やすみました。", "で", "N で (nguyên nhân)"], ["Ăn cơm với bạn", "ともだち＿ ごはんを たべます。", "と", "người と V"], ["Rau và trứng", "やさい＿ たまご", "と|や", "N と N"], ["Uống bia nhưng không uống rượu (đối lập)", "ビール＿ のみますが、ワインは のみません。", "は", "は (đối lập)"], ["Đứa trẻ muốn đồ chơi", "こどもは おもちゃ＿ ほしがる。", "を", "ほしがる + を"], ["Giỏi thể thao", "わたしは スポーツ＿ じょうずです。", "が", "が じょうず"], ["Đang đọc sách", "いま ほんを よんで＿。", "います", "V ています (đang làm)"], ["Đang sống ở Nhật (trạng thái)", "にほんに すんで＿。", "います", "V ています (trạng thái)"], ["Xin phép: có vào được không (lịch sự)", "はいっても ＿ですか。", "いい", "V てもいいですか"], ["Không được hút thuốc ở đây", "ここで タバコを すっては ＿。", "いけません", "V てはいけません"], ["Viết nhanh", "はや＿ かきます。", "く", "Ai bỏ い + く"], ["Dọn phòng sạch sẽ", "へやを きれい＿ そうじします。", "に", "Ana + に"], ["Vì bận nên không đi", "いそがしい＿、いきません。", "ので|から", "V/Ai + ので"], ["Vì thích nên mua (Ana)", "すき＿ かいました。", "なので", "Ana + なので"], ["Về đến nhà thì tắm", "うちへ かえった＿、シャワーを あびます。", "ら", "V たら"], ["Nhà của tôi", "わたし＿ いえ", "の", "N の N"], ["Sách này của ai?", "この ほんは ＿ ですか。", "だれの", "だれの"], ["Người Nhật là người như thế nào?", "にほんじんは ＿ ひとですか。", "どんな", "どんな N"], ["Tôi là học sinh", "わたし＿ がくせいです。", "は", "N は N です"]];          // [gợi ý nghĩa, câu có ＿, đáp án (a|b), mẫu]
+const MC = [{"q": "「ともだちは わたしに はなを ＿。」", "o": ["くれました", "あげました", "もらいました"], "e": "Người khác cho MÌNH = くれる.", "t": "あげる / くれる / もらう"}, {"q": "「わたしは ともだちに はなを ＿。」（mình tặng bạn）", "o": ["あげました", "くれました", "もらいました"], "e": "Mình cho người khác = あげる.", "t": "あげる / くれる / もらう"}, {"q": "「わたしは ともだちに はなを ＿。」（mình nhận từ bạn）", "o": ["もらいました", "あげました", "くれました"], "e": "Mình nhận = もらう (người cho + に).", "t": "あげる / くれる / もらう"}, {"q": "「たなかさんは やまださんに ほんを ＿。」", "o": ["あげました", "くれました", "もらいました"], "e": "Người thứ ba cho người thứ ba (không liên quan đến mình) = あげる.", "t": "あげる / くれる / もらう"}, {"q": "「いま ついた ＿です。」（vừa mới tới, sát lúc nói）", "o": ["ところ", "ばかり"], "e": "ところ = vừa xong, rất sát lúc nói.", "t": "V た ところ / V た ばかり"}, {"q": "「にほんへ きて 3かげつ ＿です。」", "o": ["ばかり", "ところ"], "e": "Khoảng dài (3 tháng) dùng たばかり, không dùng たところ.", "t": "V た ところ / V た ばかり"}, {"q": "「かいしゃの めいれいで、らいげつ おおさかへ いく ＿。」", "o": ["ことに なりました", "ことに しました"], "e": "Người khác / tổ chức quyết định = ことに なる.", "t": "V ことに する / なる"}, {"q": "「じぶんで きめました。まいにち はしる ＿。」", "o": ["ことに しました", "ことに なりました"], "e": "Chính mình quyết định = ことに する.", "t": "V ことに する / なる"}, {"q": "「ときどき あさごはんを たべない ＿。」（thỉnh thoảng có lúc）", "o": ["ことが あります", "たことが あります", "ことに なります"], "e": "V る/ない + ことが ある = thỉnh thoảng có lúc.", "t": "V ことが ある"}, {"q": "「にほんへ ＿。」（đã từng đi Nhật）", "o": ["いった ことが あります", "いく ことが あります", "いく ことに します"], "e": "V た + ことが ある = đã từng (kinh nghiệm).", "t": "V た ことが ある"}, {"q": "「おんがくを ＿ べんきょうします。」（vừa nghe vừa học）", "o": ["ききながら", "きいてから", "きいたり"], "e": "ながら = hai việc cùng lúc.", "t": "V ながら / V てから"}, {"q": "「てを ＿ たべます。」（rửa tay xong rồi mới ăn）", "o": ["あらってから", "あらいながら", "あらいたい"], "e": "V1 てから V2 = xong V1 rồi mới V2.", "t": "V ながら / V てから"}, {"q": "「ともだちは にほんへ ＿。」（bạn muốn đi Nhật, nhìn từ ngoài）", "o": ["いきたがっています", "いきたいです", "いきたくないです"], "e": "Người thứ ba muốn: たがる (たい → たがっている).", "t": "V たい / V たがる"}, {"q": "「わたしは くるま＿ ほしいです。」", "o": ["が", "を", "に"], "e": "ほしい là tính từ → が.", "t": "ほしい / ほしがる"}, {"q": "「こどもは おもちゃ＿ ほしがる。」", "o": ["を", "が", "に"], "e": "ほしがる là động từ → を.", "t": "ほしい / ほしがる"}, {"q": "「せんせい＿ ききます。」（hỏi thầy）", "o": ["に", "を", "で"], "e": "Hỏi người: に ききます. Nghe: を ききます.", "t": "きく (hỏi / nghe)"}, {"q": "「ラジオ＿ ききます。」（nghe radio）", "o": ["を", "に", "が"], "e": "Nghe: を ききます.", "t": "きく (hỏi / nghe)"}, {"q": "「この ペンは かき＿です。」（dễ viết）", "o": ["やすい", "にくい", "すぎる"], "e": "V bỏ ます + やすい = dễ làm.", "t": "V やすい / にくい"}, {"q": "「あめが ふり＿ました。」（đột ngột bắt đầu mưa）", "o": ["だし", "はじめ", "おわり"], "e": "V だす = đột ngột bắt đầu.", "t": "V だす / はじめる"}, {"q": "「あめ＿、いえに います。」（vì trời mưa）", "o": ["なので", "ので", "だので"], "e": "Danh từ + なので.", "t": "ので"}, {"q": "「しずか＿、きれいな まちです。」", "o": ["で", "に", "く"], "e": "Tính từ な + で nối hai tính từ cùng chiều.", "t": "nối tính từ"}, {"q": "「きれい＿ そうじします。」", "o": ["に", "く", "で"], "e": "Tính từ な + に + động từ.", "t": "tính từ + く / に"}, {"q": "「ちいさ＿ きります。」", "o": ["く", "に", "で"], "e": "Tính từ い bỏ い + く + động từ.", "t": "tính từ + く / に"}, {"q": "Câu nào đúng? (hai ý trái chiều)", "o": ["これは おいしいですが、たかいです。", "これは おいしくて、たかいです。"], "e": "Trái chiều dùng が. て chỉ nối hai ý cùng chiều.", "t": "nối tính từ"}, {"q": "「ビール＿ のみますが、ワイン＿ のみません。」", "o": ["は・は", "を・を", "が・が"], "e": "Đối lập hai vế: đổi を thành は.", "t": "は (đối lập)"}, {"q": "「かのじょは けっこんして います」nghĩa là gì?", "o": ["Cô ấy đã kết hôn (hiện đang có chồng)", "Cô ấy đang làm lễ cưới", "Cô ấy sẽ kết hôn"], "e": "V ています: trạng thái kết quả.", "t": "V ています (ba nghĩa)"}, {"q": "「しっていますか。」trả lời phủ định thế nào?", "o": ["いいえ、しりません", "いいえ、しっていません", "いいえ、しらないます"], "e": "Phủ định của しっています là しりません.", "t": "V ています (ba nghĩa)"}, {"q": "「ここで たべても ＿ですか。」", "o": ["いい", "いけません", "ください"], "e": "V てもいいですか = làm… có được không?", "t": "V てもいい / V てはいけません"}, {"q": "「ここで タバコを すっては ＿。」", "o": ["いけません", "いいです", "ください"], "e": "V てはいけません = không được làm.", "t": "V てもいい / V てはいけません"}, {"q": "「きのう あさ おきて、ごはんを たべて、がっこうへ ＿。」", "o": ["いきました", "いきます", "いって"], "e": "Động từ cuối câu quyết định thì của cả câu.", "t": "V て V て (nối)"}, {"q": "「えいがを ＿、ほんを よんだり します。」", "o": ["みたり", "みて", "みながら"], "e": "V たり V たり します: phải chia cả hai vế.", "t": "V たり V たり"}, {"q": "「せんせい、ここを ＿。」（nhờ giáo viên）", "o": ["みてください", "みなさい", "みろ"], "e": "Nhờ người trên: V てください. なさい là bề trên nói với bề dưới.", "t": "V てください / V なさい"}, {"q": "「めがねを ＿。」", "o": ["かけます", "はきます", "きます"], "e": "めがねを かけます (đeo kính).", "t": "かける / はく / きる"}, {"q": "「ズボンを ＿。」", "o": ["はきます", "きます", "かけます"], "e": "Đồ phần dưới cơ thể: はく.", "t": "かける / はく / きる"}, {"q": "「デパートへ かいもの＿ いきます。」", "o": ["に", "を", "で"], "e": "V bỏ ます / N + に いきます.", "t": "V に いきます"}, {"q": "「うそ＿ いいます。」", "o": ["を", "に", "と"], "e": "Nói chuyện, nói dối: を いう. Nói với ai: に いう.", "t": "いう (に / を / と)"}, {"q": "「ともだち＿ あいます。」", "o": ["に", "を", "が"], "e": "Gặp ai: に あう.", "t": "N に あう"}, {"q": "「にほんご＿ わかります。」", "o": ["が", "を", "に"], "e": "わかる là tự động từ → が.", "t": "が / を"}, {"q": "「かさを もって ＿。」（mang ô đến）", "o": ["きます", "いきます", "かえります"], "e": "V て きます = mang đến.", "t": "V てきます"}, {"q": "「さむく なって ＿。」（trời lạnh dần）", "o": ["きました", "いきました", "みました"], "e": "V て きます = thay đổi dần.", "t": "V てきます"}, {"q": "「ごはんを たべている ＿ に でんわが きました。」", "o": ["さいちゅう", "ばかり", "こと"], "e": "V ている さいちゅうに = đang đúng lúc làm.", "t": "さいちゅう"}];        // {q, o:[đúng, sai...], e, t}
+const TR = [["Tôi đã tặng hoa cho bạn.", "わたしは ともだちに はなを あげました。", "あげる"], ["Bạn đã cho tôi hoa.", "ともだちは わたしに はなを くれました。", "くれる"], ["Tôi nhận quà lưu niệm từ bạn.", "ともだちに おみやげを もらいました。", "もらう"], ["Tôi muốn đi Nhật.", "にほんへ いきたいです。", "V たい"], ["Bạn tôi muốn có xe.", "ともだちは くるまを ほしがっています。", "ほしがる"], ["Vừa nghe nhạc vừa học.", "おんがくを ききながら べんきょうします。", "V ながら"], ["Rửa tay xong rồi mới ăn.", "てを あらってから たべます。", "V てから"], ["Tôi thử ăn món Nhật.", "にほんりょうりを たべてみます。", "V てみます"], ["Không được chụp ảnh ở đây.", "ここで しゃしんを とっては いけません。", "V てはいけません"], ["Tôi đã từng đi Nhật.", "にほんへ いった ことが あります。", "V たことがある"], ["Tôi quyết định chạy mỗi ngày.", "まいにち はしる ことに しました。", "V ることにする"], ["Công ty quyết định ngày mai tôi đi Hồ Chí Minh.", "かいしゃの めいれいで、あした ホーチミンへ いく ことに なりました。", "V ることになる"], ["Tôi vừa mới ăn xong.", "ごはんを たべた ところです。", "V たところ"], ["Vì trời mưa nên tôi ở nhà.", "あめなので、いえに います。", "~ので"], ["Cuối tuần tôi dọn dẹp, giặt giũ.", "しゅうまつは そうじしたり、せんたくしたり します。", "V たり V たり"], ["Quyển sách này khó đọc.", "この ほんは よみにくいです。", "V にくい"], ["Tôi đã ăn quá nhiều.", "たべすぎました。", "V すぎる"], ["Tôi thích bơi.", "およぐのが すきです。", "V の が すき"], ["Tôi đi siêu thị để mua sắm.", "スーパーへ かいものに いきます。", "V に いきます"], ["Tôi mang ô đến.", "かさを もって きます。", "V てきます"], ["Cô ấy đã kết hôn.", "かのじょは けっこんして います。", "V ています"], ["Xin hãy chờ một chút.", "すこし まってください。", "V てください"]];        // [tiếng Việt, câu mẫu, mẫu]
+const VERBS = [["かく", "viết", 1], ["いく", "đi", 1], ["およぐ", "bơi", 1], ["はなす", "nói chuyện", 1], ["まつ", "chờ", 1], ["のむ", "uống", 1], ["よむ", "đọc", 1], ["あそぶ", "chơi", 1], ["かう", "mua", 1], ["あう", "gặp", 1], ["とる", "chụp / lấy", 1], ["かえる", "về", 1], ["はいる", "vào", 1], ["すう", "hút", 1], ["きく", "nghe / hỏi", 1], ["ならう", "học (từ ai)", 1], ["あるく", "đi bộ", 1], ["だす", "lấy ra / gửi", 1], ["かす", "cho mượn", 1], ["はたらく", "làm việc", 1], ["きる", "cắt", 1], ["おくる", "gửi", 1], ["もらう", "nhận", 1], ["いそぐ", "vội", 1], ["たべる", "ăn", 2], ["みる", "xem", 2], ["おきる", "thức dậy", 2], ["ねる", "ngủ", 2], ["おしえる", "dạy", 2], ["あげる", "cho", 2], ["かりる", "mượn", 2], ["でる", "ra", 2], ["むかえる", "đón", 2], ["つかれる", "mệt", 2], ["あける", "mở", 2], ["きる", "mặc", 2], ["する", "làm", 3], ["くる", "đến", 3], ["べんきょうする", "học", 3], ["さんぽする", "đi dạo", 3], ["かいものする", "mua sắm", 3]];  // [kana, nghĩa, nhóm]
+const TOPICS = ["V てみます (thử làm)", "V てください", "V たい / V たがる", "V ています (thói quen / trạng thái)", "V た ことが ある (đã từng)", "V る ことに する (tự quyết định)", "~ので (vì)", "N とか N とか", "~し (liệt kê lý do)", "V ながら", "V てから", "V たり V たり します", "あげる / くれる / もらう", "V た ところです / V た ばかりです", "V にくい / V やすい", "V すぎる", "V る ことが ある (thỉnh thoảng)", "V ても いい / V ては いけません"];
+
+const $=s=>document.querySelector(s);
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[\s　・.。、,~～〜]/g,"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+
+// chia thể て / た
+function conj(k,g,form){
+  const te=form==="te";
+  if(g===3){ if(k==="くる")return te?"きて":"きた"; return k.slice(0,-2)+(te?"して":"した"); }
+  if(g===2) return k.slice(0,-1)+(te?"て":"た");
+  if(k==="いく") return te?"いって":"いった";
+  const e=k.slice(-1), st=k.slice(0,-1);
+  const m={"う":["って","った"],"つ":["って","った"],"る":["って","った"],"む":["んで","んだ"],"ぶ":["んで","んだ"],"ぬ":["んで","んだ"],"く":["いて","いた"],"ぐ":["いで","いだ"],"す":["して","した"]};
+  return st+m[e][te?0:1];
+}
+
+// sổ lỗi và lịch sử câu đã ra
+let ERR=new Set(); try{ERR=new Set(JSON.parse(localStorage.getItem("tong-ngp-err")||"[]"))}catch(e){}
+const saveErr=()=>{try{localStorage.setItem("tong-ngp-err",JSON.stringify([...ERR]))}catch(e){}};
+let SEEN={}; try{SEEN=JSON.parse(localStorage.getItem("tong-ngp-seen")||"{}")}catch(e){}
+const saveSeen=()=>{try{localStorage.setItem("tong-ngp-seen",JSON.stringify(SEEN))}catch(e){}};
+function fresh(cat,arr,key,n,errFirst){
+  const seen=new Set(SEEN[cat]||[]); let a=shuf(arr);
+  if(errFirst) a=[...a.filter(x=>ERR.has(cat+"|"+key(x))),...a.filter(x=>!ERR.has(cat+"|"+key(x)))];
+  let out=[...a.filter(x=>!seen.has(key(x)))].slice(0,n);
+  if(out.length<n){const got=new Set(out.map(key)); out=out.concat(a.filter(x=>!got.has(key(x))).slice(0,n-out.length)); SEEN[cat]=out.map(key)}
+  else SEEN[cat]=[...seen,...out.map(key)];
+  return out;
+}
+$("#errn").textContent=ERR.size?`(đang có ${ERR.size} câu)`:"";
+
+let items=[], cfg={}, graded=false;
+function make(){
+  cfg={n:+document.querySelector("input[name=len]:checked").value,err:$("#errfirst").checked};
+  const f=cfg.n/60, c={I:Math.round(25*f),II:Math.round(10*f),III:Math.round(15*f),IV:Math.round(5*f),V:3};
+  items=[];
+  fresh("I",Q,x=>x[1],c.I,cfg.err).forEach(x=>items.push({sec:"I",type:"type",key:"I|"+x[1],prompt:`<div class="hint">${esc(x[0])}</div><div class="p">${esc(x[1]).replace("＿","<u>　　　</u>")}</div>`,keys:new Set(x[2].split("|").map(norm)),ans:esc(x[2].split("|")[0]),topic:x[3]}));
+  // II: chia động từ
+  const vs=fresh("II",VERBS,x=>x[0]+x[1],c.II,false);
+  vs.forEach(v=>{const form=Math.random()<.5?"te":"ta"; const ans=conj(v[0],v[2],form);
+    items.push({sec:"II",type:"type",key:"II|"+v[0]+v[1]+form,prompt:`<div class="p">${esc(v[0])} <span class="hint">(${esc(v[1])})</span> → thể <b>${form==="te"?"て":"た"}</b></div>`,keys:new Set([norm(ans)]),ans:esc(ans),topic:"chia thể "+(form==="te"?"て":"た")})});
+  fresh("III",MC,x=>x.q,c.III,cfg.err).forEach(x=>items.push({sec:"III",type:"mc",key:"III|"+x.q,prompt:`<div class="pv">${x.q}</div>`,opts:shuf(x.o.map((t,i)=>({t:esc(t),ok:i===0}))),expl:x.e,topic:x.t}));
+  fresh("IV",TR,x=>x[0],c.IV,false).forEach(x=>items.push({sec:"IV",type:"self",key:"IV|"+x[0],prompt:`<div class="pv">${esc(x[0])}</div>`,ans:esc(x[1]),topic:x[2]}));
+  items.push({sec:"V",type:"sent",topics:shuf(TOPICS).slice(0,c.V)});
+  saveSeen(); graded=false; render();
+}
+const SEC={I:["I. Điền chỗ trống","Điền từ hoặc đuôi còn thiếu vào chỗ ＿ (gõ hiragana)."],
+ II:["II. Chia động từ","Chia động từ sang thể て hoặc thể た."],
+ III:["III. Chọn đáp án đúng","Chọn đáp án phù hợp, chú ý các cặp dễ nhầm."],
+ IV:["IV. Dịch Việt → Nhật","Gõ câu tiếng Nhật. Sau khi nộp bài, so với câu mẫu và tự bấm ✓/✗ (cách nói khác đúng thì cũng ✓)."],
+ V:["V. Đặt câu","Mỗi mẫu đặt 1 câu về chính bạn. Nộp bài xong, sao chép và gửi Claude chấm."]};
+function render(){
+  let h="",cur="",n=0;
+  items.forEach((it,i)=>{
+    if(it.sec!==cur){cur=it.sec;h+=`<h2>${SEC[cur][0]}</h2><p class="sub">${SEC[cur][1]}</p>`}
+    if(it.type==="sent"){h+=`<div class="q" id="q${i}">`+it.topics.map((t,j)=>`<div style="margin:8px 0"><div class="p" style="font-size:19px">${j+1}. ${esc(t)}</div><textarea id="s${i}_${j}" placeholder="Đặt câu"></textarea></div>`).join("")+`</div>`;return}
+    n++;
+    h+=`<div class="q" id="q${i}"><div class="no">Câu ${n}</div>${it.prompt}${it.type==="mc"?it.opts.map((o,j)=>`<label class="opt"><input type="radio" name="r${i}" value="${j}">${o.t}</label>`).join(""):`<input type="text" id="a${i}" autocomplete="off" autocapitalize="off">`}<div class="res" id="r${i}"></div></div>`;
+  });
+  $("#test").innerHTML=h;
+  $("#foot").innerHTML=`<div style="margin:16px 0"><button class="pri" onclick="grade()" id="gbtn">Nộp bài</button></div>`;
+  $("#sum").innerHTML=""; window.scrollTo(0,$("#test").offsetTop-10);
+}
+function grade(){
+  if(graded)return; graded=true; $("#gbtn").disabled=true;
+  items.forEach((it,i)=>{
+    const box=$("#q"+i),res=$("#r"+i);
+    if(it.type==="sent"){
+      const lines=it.topics.map((t,j)=>({t,s:($("#s"+i+"_"+j).value||"").trim()})).filter(x=>x.s);
+      it.copyText="Chấm giúp tôi các câu đặt theo mẫu ngữ pháp (đề tổng ôn ngữ pháp):\n"+lines.map((x,k)=>`${k+1}. [${x.t}] ${x.s}`).join("\n");
+      box.insertAdjacentHTML("beforeend",lines.length?`<div class="res"><button class="pri" onclick="copyS(${i},this)">Sao chép ${lines.length} câu để gửi Claude chấm</button></div>`:`<div class="res hint">Bạn chưa đặt câu nào.</div>`);
+      return;
+    }
+    if(it.type==="type"){
+      const v=norm($("#a"+i).value); it.ok=!!v&&it.keys.has(v);
+      box.classList.add(it.ok?"ok":"bad");
+      res.innerHTML=it.ok?`<span class="good">✓ Đúng</span> <span class="a">${it.ans}</span>`:`<span class="wrong">✗ Sai</span> Đáp án: <span class="a">${it.ans}</span> <span class="hint">(${esc(it.topic)})</span>`;
+    } else if(it.type==="mc"){
+      const sel=document.querySelector(`input[name=r${i}]:checked`), okIdx=it.opts.findIndex(o=>o.ok);
+      it.ok=!!sel&&+sel.value===okIdx; box.classList.add(it.ok?"ok":"bad");
+      document.querySelectorAll(`input[name=r${i}]`).forEach(r=>r.disabled=true);
+      box.querySelectorAll(".opt")[okIdx].style.borderColor="var(--ok)";
+      res.innerHTML=(it.ok?`<span class="good">✓ Đúng</span>`:`<span class="wrong">✗ ${sel?"Sai":"Chưa chọn"}</span>`)+` <span class="a">${it.opts[okIdx].t}</span>${it.expl?`<div class="hint" style="margin-top:4px">${it.expl}</div>`:""}`;
+    } else {
+      it.ok=null;
+      res.innerHTML=`Bạn gõ: ${esc($("#a"+i).value||"(trống)")}<br>Câu mẫu: <span class="a">${it.ans}</span> <span class="hint">(${esc(it.topic)})</span><div class="mark" style="margin-top:6px"><button onclick="mark(${i},true)" id="m${i}t">✓ Mình đúng</button><button onclick="mark(${i},false)" id="m${i}f">✗ Mình sai</button></div>`;
+    }
+  });
+  summary(); window.scrollTo(0,0);
+}
+function mark(i,ok){const it=items[i];it.ok=ok;$("#q"+i).classList.remove("ok","bad");$("#q"+i).classList.add(ok?"ok":"bad");$("#m"+i+"t").className=ok?"on-ok":"";$("#m"+i+"f").className=ok?"":"on-bad";summary()}
+function copyS(i,btn){
+  const t=items[i].copyText, done=()=>btn.textContent="Đã sao chép ✓";
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}finally{ta.remove()}});
+}
+function summary(){
+  const sc={},tot={}; let pend=0;
+  items.forEach(it=>{if(it.type==="sent")return; tot[it.sec]=(tot[it.sec]||0)+1; if(it.ok===true)sc[it.sec]=(sc[it.sec]||0)+1; if(it.ok===null)pend++});
+  const T=Object.values(tot).reduce((a,b)=>a+b,0), S=Object.values(sc).reduce((a,b)=>a+b,0);
+  const wrong=items.filter(it=>it.type!=="sent"&&it.ok===false);
+  items.forEach(it=>{if(it.type==="sent")return; if(it.ok===true)ERR.delete(it.key); else if(it.ok===false)ERR.add(it.key)});
+  saveErr(); $("#errn").textContent=ERR.size?`(đang có ${ERR.size} câu)`:"";
+  // gom lỗi theo mẫu
+  const byTopic={}; wrong.forEach(it=>{(byTopic[it.topic]=byTopic[it.topic]||[]).push(it)});
+  const names={I:"I. Điền chỗ trống",II:"II. Chia động từ",III:"III. Chọn đáp án",IV:"IV. Dịch Việt → Nhật"};
+  $("#sum").innerHTML=`<div class="panel"><div class="big">${S}/${T} <span class="hint" style="font-size:16px;font-weight:400">(${T?Math.round(S*100/T):0}%)</span></div>
+  ${pend?`<div class="hint">Còn ${pend} câu dịch tự chấm: kéo xuống bấm ✓/✗ để tính điểm.</div>`:""}
+  <table>${Object.keys(tot).map(k=>`<tr><td>${names[k]}</td><td>${sc[k]||0}/${tot[k]}</td></tr>`).join("")}</table>
+  <p class="hint">Phần V (đặt câu) không tính điểm, gửi Claude chấm.</p>
+  ${wrong.length?`<b>Mẫu ngữ pháp cần ôn lại (${Object.keys(byTopic).length}), đã lưu vào sổ lỗi:</b><div class="wl">${Object.keys(byTopic).map(t=>`<div><b style="display:inline">${esc(t)}</b>${byTopic[t].length>1?` <span class="hint">(sai ${byTopic[t].length} lần)</span>`:""}</div>`).join("")}</div>`:`<p class="good">Chưa có câu sai nào.</p>`}
+  <div style="margin-top:10px"><button class="pri" onclick="make()">Tạo đề mới</button></div></div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn từ Minna</title>
+<style>
+:root{--bg:#fafaf7;--card:#fff;--ink:#1c1c1a;--mute:#6b6b66;--line:#dcdcd4;--accent:#c2410c;--ok:#15803d;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#222220;--ink:#f1f1ec;--mute:#a1a19a;--line:#3a3a36;--accent:#fb923c;--ok:#4ade80;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:20px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+button,label.chip{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on,label.chip:has(input:checked){border-color:var(--accent);background:var(--accent);color:#fff}
+label.chip input{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;margin:16px 0;cursor:pointer;user-select:none}
+.big{font-size:34px;font-weight:600;line-height:1.3;word-break:break-word}
+.hint{color:var(--mute);font-size:14px;margin-top:10px}
+.meta{color:var(--mute);font-size:14px}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{text-align:left;padding:12px 14px}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card))}
+.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.actions{display:flex;gap:8px}.actions button{flex:1;padding:12px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.spk{margin-top:12px;font-size:14px;padding:6px 14px}
+textarea{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.sent .big{font-size:28px}.pat{color:var(--mute);font-size:14px;margin:6px 0}
+.res{margin-top:10px;text-align:left}
+</style>
+</head>
+<body>
+<main>
+<h1>Ôn từ vựng Minna no Nihongo</h1>
+<div class="row" id="days"></div>
+<div class="row">
+  <button id="m-card" class="on">Thẻ lật</button>
+  <button id="m-quiz">Trắc nghiệm</button>
+  <button id="m-sent">Đặt câu</button>
+  <button id="dir">Nhật → Việt</button>
+  <button id="auto">Tự đọc: Tắt</button>
+  <button id="all">Chọn tất cả</button>
+  <button id="reset">Xóa tiến độ</button>
+</div>
+<div class="meta" id="meta"></div>
+<div id="stage"></div>
+</main>
+<script>
+// [ngày, tiếng Nhật, nghĩa]
+const WORDS = [
+[1,"わたし","tôi"],[1,"あなた","bạn"],[1,"あの ひと (あの かた)","người kia (lịch sự: あの かた)"],
+[1,"せんせい","thầy/cô giáo (gọi người khác)"],[1,"きょうし","giáo viên (nói về mình)"],[1,"がくせい","học sinh, sinh viên"],
+[1,"かいしゃいん","nhân viên công ty"],[1,"しゃいん","nhân viên công ty ~ (○○しゃいん)"],[1,"ぎんこういん","nhân viên ngân hàng"],
+[1,"いしゃ","bác sĩ"],[1,"けんきゅうしゃ","nhà nghiên cứu"],[1,"エンジニア","kỹ sư"],
+[1,"だいがく","đại học"],[1,"びょういん","bệnh viện"],[1,"でんき","điện, đèn điện"],
+[2,"だれ","ai"],[2,"どなた","ai (lịch sự)"],[2,"~さい","~ tuổi"],[2,"なんさい","mấy tuổi"],
+[2,"おいくつ","bao nhiêu tuổi (lịch sự)"],[2,"はい","vâng"],[2,"いいえ","không"],
+[2,"はじめまして","rất vui được gặp (lần đầu)"],[2,"~から きました","(tôi) đến từ ~"],
+[2,"どうぞ よろしく おねがいします","rất mong được giúp đỡ"],[2,"しつれいですが","xin lỗi (trước khi hỏi)"],
+[2,"おなまえは?","tên bạn là gì?"],[2,"~さん","anh/chị ~"],[2,"~じん","người nước ~"],
+[2,"こちらは ~さんです","đây là anh/chị ~"],
+[3,"アメリカ","Mỹ"],[3,"イギリス","Anh"],[3,"インド","Ấn Độ"],[3,"インドネシア","Indonesia"],
+[3,"かんこく","Hàn Quốc"],[3,"タイ","Thái Lan"],[3,"ちゅうごく","Trung Quốc"],[3,"ドイツ","Đức"],
+[3,"にほん","Nhật Bản"],[3,"フランス","Pháp"],[3,"ブラジル","Brazil"],
+[3,"~ちゃん","hậu tố gọi bé (thường bé gái)"],[3,"~くん","hậu tố gọi bé trai/người nhỏ tuổi hơn"],[3,"~じん (ベトナムじん)","người nước ~"],
+[4,"これ","cái này (gần người nói)"],[4,"それ","cái đó (gần người nghe)"],[4,"あれ","cái kia (xa cả hai)"],
+[4,"この ~","~ này"],[4,"その ~","~ đó"],[4,"あの ~","~ kia"],
+[4,"ほん (本)","sách"],[4,"じしょ (辞書)","từ điển"],[4,"ざっし (雑誌)","tạp chí"],[4,"しんぶん (新聞)","báo"],
+[4,"ノート","vở"],[4,"てちょう (手帳)","sổ tay"],[4,"めいし (名刺)","danh thiếp"],
+[4,"カード","thẻ, card"],[4,"テレホンカード","thẻ điện thoại"],
+[5,"えんぴつ (鉛筆)","bút chì"],[5,"ボールペン","bút bi"],[5,"シャープペンシル","bút chì kim"],
+[5,"かぎ (鍵)","chìa khóa"],[5,"とけい (時計)","đồng hồ"],[5,"かさ (傘)","ô, dù"],
+[5,"カバン","cặp, túi xách"],[5,"テープ","băng (cát-xét)"],[5,"テープレコーダー","máy ghi âm"],
+[5,"テレビ","tivi"],[5,"ラジオ","radio"],[5,"カメラ","máy ảnh"],[5,"コンピューター","máy tính"],
+[5,"じどうしゃ (自動車)","ô tô"],[5,"つくえ (机)","bàn học, bàn làm việc"],
+[6,"いす (椅子)","ghế"],[6,"チョコレート","sô-cô-la"],[6,"コーヒー","cà phê"],
+[6,"えいご (英語)","tiếng Anh"],[6,"にほんご (日本語)","tiếng Nhật"],[6,"~ご (語)","tiếng ~"],
+[6,"なに/なん (何)","cái gì"],[6,"そう","như vậy"],[6,"ちがう (違う)","khác, sai"],
+[6,"そうです","đúng vậy"],[6,"あのう","à... (ngập ngừng khi mở lời)"],[6,"ほんの きもち (ほんの 気持ち)","chút lòng thành (khi tặng quà)"],
+[6,"どうぞ","xin mời, của bạn đây"],[6,"どうも","cảm ơn (cách nói gọn)"],[6,"ありがとう","cảm ơn"],
+[7,"どうも ありがとう ございます","cảm ơn rất nhiều"],[7,"これから","từ bây giờ, từ nay về sau"],
+[7,"おせわに なる (お世話に なる)","được giúp đỡ, được chiếu cố"],[7,"こちらこそ","chính tôi mới là người phải nói vậy"],
+[7,"よろしく","xin hãy giúp đỡ, mong được quan tâm"],
+[8,"ここ","ở đây"],[8,"そこ","ở đó (gần người nghe)"],[8,"あそこ","ở kia (xa cả hai)"],[8,"どこ","ở đâu"],
+[8,"こちら","phía này, đằng này (lịch sự)"],[8,"そちら","phía đó, đằng đó (lịch sự)"],
+[8,"あちら","phía kia, đằng kia (lịch sự)"],[8,"どちら","phía nào, đằng nào (lịch sự)"],
+[8,"きょうしつ (教室)","lớp học"],[8,"しょくどう (食堂)","nhà ăn, căng-tin"],[8,"じむしょ (事務所)","văn phòng"],
+[8,"かいぎしつ (会議室)","phòng họp"],[8,"うけつけ (受付)","quầy tiếp tân, lễ tân"],[8,"ロビー","sảnh"],[8,"へや (部屋)","phòng"],
+[9,"トイレ","nhà vệ sinh"],[9,"おてあらい (お手洗い)","nhà vệ sinh (lịch sự)"],[9,"かいだん (階段)","cầu thang bộ"],
+[9,"エレベーター","thang máy"],[9,"エスカレーター","thang cuốn"],[9,"くに (国)","đất nước, quê hương"],
+[9,"かいしゃ (会社)","công ty"],[9,"うち","nhà (của mình), gia đình"],[9,"でんわ (電話)","điện thoại"],
+[9,"くつ (靴)","giày"],[9,"ネクタイ","cà vạt"],[9,"ワイン","rượu vang"],[9,"タバコ","thuốc lá"],
+[9,"うりば (売り場)","quầy bán hàng"],[9,"ちか (地下)","tầng hầm, dưới lòng đất"],
+[10,"~かい (階)","tầng ~"],[10,"なんがい (何階)","tầng mấy"],[10,"~えん (円)","~ yên"],[10,"いくら","bao nhiêu (tiền)"],
+[10,"ひゃく (百)","trăm"],[10,"せん (千)","nghìn"],[10,"まん (万)","mười nghìn"],[10,"すみません","xin lỗi, xin phép"],
+[10,"みせる (見せる)","cho xem"],[10,"ください","xin hãy cho tôi (~を ください)"],[10,"じゃ","vậy thì"],[10,"くださる","(người trên) cho, tặng"],
+[11,"おきる (起きる)","thức dậy"],[11,"ねる (寝る)","ngủ, đi ngủ"],[11,"はたらく (働く)","làm việc"],
+[11,"やすむ (休む)","nghỉ ngơi, nghỉ (làm/học)"],[11,"べんきょう (勉強)","học, việc học"],[11,"おわる (終わる)","kết thúc, xong"],
+[11,"デパート","cửa hàng bách hóa"],[11,"ぎんこう (銀行)","ngân hàng"],[11,"ゆうびんきょく (郵便局)","bưu điện"],
+[11,"としょかん (図書館)","thư viện"],[11,"びじゅつかん (美術館)","bảo tàng mỹ thuật"],[11,"いま (今)","bây giờ"],
+[11,"~じ (時)","~ giờ"],[11,"~ふん/ぷん (分)","~ phút"],[11,"はん (半)","rưỡi, một nửa"],
+[12,"なんじ (何時)","mấy giờ"],[12,"なんぷん (何分)","mấy phút"],[12,"ごぜん (午前)","sáng (AM)"],[12,"ごご (午後)","chiều (PM)"],
+[12,"あさ (朝)","buổi sáng"],[12,"ひる (昼)","buổi trưa"],[12,"ばん (晩)","buổi tối"],[12,"よる (夜)","đêm, buổi tối"],
+[12,"おととい (一昨日)","hôm kia"],[12,"きのう (昨日)","hôm qua"],[12,"きょう (今日)","hôm nay"],[12,"あした (明日)","ngày mai"],
+[12,"あさって (明後日)","ngày kia"],[12,"けさ (今朝)","sáng nay"],[12,"こんばん (今晩)","tối nay"],
+[13,"やすみ (休み)","nghỉ, ngày nghỉ"],[13,"ひるやすみ (昼休み)","nghỉ trưa"],[13,"まいあさ (毎朝)","mỗi sáng"],
+[13,"まいばん (毎晩)","mỗi tối"],[13,"まいにち (毎日)","mỗi ngày"],[13,"げつようび (月曜日)","thứ Hai"],
+[13,"かようび (火曜日)","thứ Ba"],[13,"すいようび (水曜日)","thứ Tư"],[13,"もくようび (木曜日)","thứ Năm"],
+[13,"きんようび (金曜日)","thứ Sáu"],[13,"どようび (土曜日)","thứ Bảy"],[13,"にちようび (日曜日)","Chủ nhật"],
+[13,"なんようび (何曜日)","thứ mấy"],[13,"ばんごう (番号)","số (số điện thoại, số thứ tự)"],[13,"なんばん (何番)","số mấy"],
+[14,"~から","từ ~"],[14,"~まで","đến ~"],[14,"~と ~","~ và ~ (nối danh từ)"],[14,"たいへん (大変)","vất vả, nặng nhọc"],
+[14,"~ね","nhỉ, nhé (cuối câu)"],[14,"えっと","ừm..., để xem nào"],[14,"おねがいします (お願いします)","xin nhờ, làm ơn"],
+[14,"かしこまる","vâng, tôi hiểu rồi (kính ngữ)"],[14,"おといあわせ (お問い合わせ)","hỏi thông tin, tra cứu"],
+[14,"どうも ありがとう ございました","cảm ơn rất nhiều (đã xong việc)"],[14,"ニューヨーク","New York"],[14,"ペキン","Bắc Kinh"],
+[14,"ロンドン","Luân Đôn"],[14,"バンコク","Bangkok"],[14,"ロサンゼルス","Los Angeles"],
+[15,"いく (行く)","đi"],[15,"くる (来る)","đến"],[15,"かえる (帰る)","về"],[15,"がっこう (学校)","trường học"],
+[15,"スーパー","siêu thị"],[15,"えき (駅)","ga tàu"],[15,"ひこうき (飛行機)","máy bay"],[15,"ふね (船)","tàu thủy, thuyền"],
+[15,"でんしゃ (電車)","tàu điện"],[15,"ちかてつ (地下鉄)","tàu điện ngầm"],[15,"しんかんせん (新幹線)","tàu cao tốc Shinkansen"],
+[15,"バス","xe buýt"],[15,"タクシー","taxi"],[15,"じてんしゃ (自転車)","xe đạp"],[15,"あるく (歩く)","đi bộ"],
+[16,"ひと (人)","người"],[16,"ともだち (友達)","bạn bè"],[16,"かれ (彼)","anh ấy, bạn trai"],[16,"かのじょ (彼女)","cô ấy, bạn gái"],
+[16,"かぞく (家族)","gia đình"],[16,"ひとりで (一人で)","một mình"],[16,"せんしゅう (先週)","tuần trước"],
+[16,"こんしゅう (今週)","tuần này"],[16,"らいしゅう (来週)","tuần sau"],[16,"せんげつ (先月)","tháng trước"],
+[16,"こんげつ (今月)","tháng này"],[16,"らいげつ (来月)","tháng sau"],[16,"きょねん (去年)","năm ngoái"],
+[16,"ことし (今年)","năm nay"],[16,"らいねん (来年)","năm sau"],
+[17,"いちがつ (一月)","tháng Một"],[17,"なんがつ (何月)","tháng mấy"],[17,"ついたち (一日)","ngày mùng 1"],
+[17,"ふつか (二日)","ngày mùng 2"],[17,"みっか (三日)","ngày mùng 3"],[17,"よっか (四日)","ngày mùng 4"],
+[17,"いつか (五日)","ngày mùng 5"],[17,"むいか (六日)","ngày mùng 6"],[17,"なのか (七日)","ngày mùng 7"],
+[17,"ようか (八日)","ngày mùng 8"],[17,"ここのか (九日)","ngày mùng 9"],[17,"とおか (十日)","ngày mùng 10"],
+[17,"じゅうよっか (十四日)","ngày 14"],[17,"はつか (二十日)","ngày 20"],[17,"にじゅうよっか (二十四日)","ngày 24"],
+[18,"~にち (日)","ngày ~ (đếm ngày, ngày trong tháng)"],[18,"なんにち (何日)","ngày mấy, mấy ngày"],[18,"いつ","khi nào"],
+[18,"たんじょうび (誕生日)","sinh nhật"],[18,"ふつう (普通)","tàu thường (dừng mọi ga), bình thường"],
+[18,"きゅうこう (急行)","tàu nhanh"],[18,"とっきゅう (特急)","tàu tốc hành đặc biệt"],[18,"つぎの (次の)","~ tiếp theo"],
+[18,"どういたしまして","không có gì (đáp lại lời cảm ơn)"],[18,"~ばんせん (番線)","sân ga số ~"],
+[19,"たべる (食べる)","ăn"],[19,"のむ (飲む)","uống"],[19,"すう (吸う)","hút, hít"],[19,"タバコを すう (タバコを 吸う)","hút thuốc"],
+[19,"みる (見る)","xem, nhìn"],[19,"きく (聞く)","nghe, hỏi"],[19,"よむ (読む)","đọc"],[19,"かく (書く)","viết, vẽ"],
+[19,"かう (買う)","mua"],[19,"とる (撮る)","chụp (ảnh), quay"],[19,"しゃしんを とる (写真を 撮る)","chụp ảnh"],
+[19,"する","làm"],[19,"あう (会う)","gặp"],[19,"~と","cùng với ~"],[19,"ごはん (ご飯)","cơm, bữa ăn"],
+[20,"あさごはん (朝ご飯)","bữa sáng"],[20,"ひるごはん (昼ご飯)","bữa trưa"],[20,"ばんごはん (晩ご飯)","bữa tối"],
+[20,"パン","bánh mì"],[20,"たまご (卵)","trứng"],[20,"にく (肉)","thịt"],[20,"さかな (魚)","cá"],[20,"やさい (野菜)","rau"],
+[20,"くだもの (果物)","trái cây"],[20,"みず (水)","nước"],[20,"おちゃ (お茶)","trà"],[20,"こうちゃ (紅茶)","hồng trà"],
+[20,"ぎゅうにゅう (牛乳)","sữa bò"],[20,"ミルク","sữa"],[20,"ジュース","nước ép, nước ngọt"],
+[21,"ビール","bia"],[21,"さけ (酒)","rượu, rượu sake"],[21,"ビデオ","video, băng video"],[21,"えいが (映画)","phim"],
+[21,"てがみ (手紙)","thư"],[21,"レポート","báo cáo, bài báo cáo"],[21,"しゃしん (写真)","ảnh"],[21,"みせ (店)","cửa hàng, quán"],
+[21,"レストラン","nhà hàng"],[21,"にわ (庭)","vườn"],[21,"しゅくだい (宿題)","bài tập về nhà"],[21,"テニス","tennis"],
+[21,"サッカー","bóng đá"],[21,"はなみ (花見)","ngắm hoa anh đào"],
+[22,"いっしょに (一緒に)","cùng nhau"],[22,"ちょっと","một chút"],[22,"いつも","luôn luôn"],[22,"ときどき (時々)","thỉnh thoảng"],
+[22,"それから","sau đó, và rồi"],[22,"ええ","vâng (thân mật hơn はい)"],[22,"いい","tốt, được"],[22,"わかる (分かる)","hiểu"],
+[22,"また あした (また 明日)","hẹn mai gặp lại"],
+[23,"きる (切る)","cắt"],[23,"おくる (送る)","gửi"],[23,"あげる","cho, tặng"],[23,"もらう","nhận"],
+[23,"かす (貸す)","cho mượn"],[23,"かりる (借りる)","mượn"],[23,"おしえる (教える)","dạy, chỉ cho"],
+[23,"ならう (習う)","học (từ ai đó)"],[23,"でんわを かける (電話を かける)","gọi điện thoại"],[23,"て (手)","tay"],
+[23,"はし (箸)","đũa"],[23,"スプーン","thìa"],[23,"ナイフ","dao (ăn)"],[23,"フォーク","nĩa"],[23,"はさみ (ハサミ)","kéo"],
+[24,"ファクス","máy fax, fax"],[24,"ワープロ","máy đánh chữ (word processor)"],[24,"パソコン","máy tính cá nhân"],
+[24,"パンチ","cái đục lỗ giấy"],[24,"ホッチキス","cái dập ghim"],[24,"セロテープ","băng dính trong"],
+[24,"けしゴム (消しゴム)","cục tẩy"],[24,"かみ (紙)","giấy"],[24,"はな (花)","hoa"],[24,"シャツ","áo sơ mi"],
+[24,"プレゼント","quà tặng"],[24,"にもつ (荷物)","hành lý, đồ đạc"],[24,"おかね (お金)","tiền"],
+[24,"きっぷ (切符)","vé (tàu, xe)"],[24,"クリスマス","Giáng sinh"],
+[25,"ちち (父)","bố (của mình)"],[25,"はは (母)","mẹ (của mình)"],[25,"おとうさん (お父さん)","bố (của người khác, hoặc gọi bố)"],
+[25,"おかあさん (お母さん)","mẹ (của người khác, hoặc gọi mẹ)"],[25,"もう","đã ~ rồi"],[25,"まだ","vẫn chưa"],
+[25,"すてき (素敵)","tuyệt vời, đẹp"],[25,"ごめんください","xin phép (nói khi đến nhà ai)"],
+[25,"いらっしゃる","(kính ngữ) đến, đi, ở (いらっしゃい: chào mừng)"],[25,"あがる (上がる)","vào (nhà), bước lên"],
+[25,"しつれい (失礼)","thất lễ, xin lỗi (しつれいします: xin phép)"],[25,"いかが","thế nào (lịch sự hơn どう)"],
+[25,"いただく","(khiêm nhường) nhận, ăn, uống"],[25,"りょこう (旅行)","du lịch, chuyến đi"],[25,"おみやげ (お土産)","quà lưu niệm"],
+[25,"ヨーロッパ","châu Âu"],[25,"スペイン","Tây Ban Nha"],
+[26,"ハンサム (な)","đẹp trai"],[26,"きれい (な) (綺麗)","đẹp, sạch"],[26,"しずか (な) (静か)","yên tĩnh"],
+[26,"にぎやか (な)","náo nhiệt"],[26,"ゆうめい (な) (有名)","nổi tiếng"],[26,"しんせつ (な) (親切)","tốt bụng, tử tế"],
+[26,"げんき (な) (元気)","khỏe, có sức sống"],[26,"ひま (な) (暇)","rảnh rỗi"],[26,"べんり (な) (便利)","tiện lợi"],
+[26,"おおきい (大きい)","to, lớn"],[26,"ちいさい (小さい)","nhỏ"],[26,"あたらしい (新しい)","mới"],
+[26,"ふるい (古い)","cũ"],[26,"わるい (悪い)","xấu, tệ"],[26,"あつい (厚い)","dày"],
+[27,"あつい (熱い)","nóng (đồ vật, nước)"],[27,"さむい (寒い)","lạnh (thời tiết)"],[27,"つめたい (冷たい)","lạnh (đồ vật, nước)"],[27,"むずかしい (難しい)","khó"],[27,"やさしい (易しい)","dễ"],[27,"たかい (高い)","cao, đắt"],[27,"やすい (安い)","rẻ"],[27,"ひくい (低い)","thấp"],[27,"おもしろい (面白い)","thú vị, hay"],[27,"おいしい","ngon"],[27,"いそがしい (忙しい)","bận"],[27,"たのしい (楽しい)","vui"],[27,"しろい (白い)","trắng"],[27,"くろい (黒い)","đen"],[27,"あかい (赤い)","đỏ"],
+[28,"あおい (青い)","xanh (da trời)"],[28,"さくら (桜)","hoa anh đào"],[28,"やま (山)","núi"],[28,"まち (町)","thị trấn, phố"],[28,"たべもの (食べ物)","đồ ăn"],[28,"くるま (車)","xe ô tô"],[28,"ところ (所)","nơi, chỗ"],[28,"りょう (寮)","ký túc xá"],[28,"せいかつ (生活)","cuộc sống, sinh hoạt"],[28,"しごと (仕事)","công việc"],[28,"どう","thế nào"],[28,"どんな","như thế nào, loại nào"],[28,"どれ","cái nào"],[28,"とても","rất"],[28,"あまり","không ~ lắm (đi với phủ định)"],
+[29,"そして","và, rồi thì"],[29,"おげんきですか (お元気ですか)","bạn khỏe không?"],[29,"そうですね","ừ nhỉ, đúng vậy nhỉ"],[29,"なれる (慣れる)","quen với"],[29,"いっぱい (一杯)","một ly, một chén; đầy"],[29,"けっこう (結構)","được rồi, đủ rồi; khá tốt"],[29,"そろそろ","sắp sửa, đến lúc rồi"],[29,"また","lại, một lần nữa"],[29,"いらっしゃってください","xin mời đến chơi (kính ngữ)"],
+[30,"ある","có (đồ vật), tồn tại"],[30,"すき (好き)","thích"],[30,"きらい (嫌い)","ghét, không thích"],[30,"じょうず (上手)","giỏi"],[30,"へた (下手)","kém, dở"],[30,"りょうり (料理)","món ăn, nấu ăn"],[30,"のみもの (飲み物)","đồ uống"],[30,"スポーツ","thể thao"],[30,"やきゅう (野球)","bóng chày"],[30,"ダンス","khiêu vũ, nhảy"],[30,"おんがく (音楽)","âm nhạc"],[30,"うた (歌)","bài hát, hát"],[30,"クラシック","nhạc cổ điển"],[30,"ジャズ","nhạc jazz"],[30,"コンサート","buổi hòa nhạc"],
+[31,"かぶき (歌舞伎)","kịch Kabuki"],[31,"え (絵)","tranh"],[31,"じ (字)","chữ"],[31,"かんじ (漢字)","chữ Hán"],[31,"ひらがな","chữ Hiragana"],[31,"かたかな","chữ Katakana"],[31,"ローマじ (ローマ字)","chữ La-tinh (Romaji)"],[31,"こまかい おかね (細かいお金)","tiền lẻ"],[31,"チケット","vé"],[31,"じかん (時間)","thời gian"],[31,"ようじ (用事)","việc bận, việc phải làm"],[31,"やくそく (約束)","lời hẹn, cuộc hẹn"],[31,"ごしゅじん (ご主人)","chồng (của người khác)"],[31,"おっと (夫)","chồng (của mình)"],[31,"しゅじん (主人)","chồng (của mình), chủ"],[31,"おくさん (奥さん)","vợ (của người khác)"],
+[32,"つま (妻)","vợ (của mình)"],[32,"かない (家内)","vợ (của mình)"],[32,"こども (子供)","con, trẻ em"],[32,"よく","hay, thường; kỹ, rõ"],[32,"だいたい","đại khái, hầu hết"],[32,"たくさん","nhiều"],[32,"すこし (少し)","một chút"],[32,"ぜんぜん (全然)","hoàn toàn không (đi với phủ định)"],[32,"はやい (早い)","sớm"],[32,"どうして","tại sao"],[32,"ざんねん (残念)","tiếc, đáng tiếc"],[32,"もしもし","alô"],[32,"ああ","à, ồ"],[32,"ダメ","không được, hỏng"],[32,"また こんど (また今度)","để lần sau"],
+[33,"いる","có, ở (người, động vật)"],[33,"いろいろ","nhiều loại, đủ thứ"],[33,"おとこの ひと (男の人)","người đàn ông"],[33,"おんなの ひと (女の人)","người phụ nữ"],[33,"おとこの こ (男の子)","bé trai"],[33,"おんなの こ (女の子)","bé gái"],[33,"いぬ (犬)","con chó"],[33,"ねこ (猫)","con mèo"],[33,"き (木)","cây"],[33,"もの (物)","đồ vật"],[33,"フィルム","phim (máy ảnh)"],[33,"でんち (電池)","pin"],[33,"はこ (箱)","hộp"],[33,"スイッチ","công tắc"],[33,"れいぞうこ (冷蔵庫)","tủ lạnh"],
+[34,"テーブル","cái bàn"],[34,"ベッド","cái giường"],[34,"たな (棚)","cái kệ"],[34,"ドア","cửa ra vào"],[34,"まど (窓)","cửa sổ"],[34,"ポスト","hòm thư"],[34,"ビル","tòa nhà"],[34,"こうえん (公園)","công viên"],[34,"きっさてん (喫茶店)","quán cà phê"],[34,"ほんや (本屋)","hiệu sách"],[34,"~や (屋)","hiệu ~, cửa hàng ~"],[34,"のりば (乗り場)","bến, chỗ lên xe"],[34,"けん (県)","tỉnh"],[34,"うえ (上)","trên"],[34,"した (下)","dưới"],
+[35,"まえ (前)","phía trước"],[35,"うしろ (後ろ)","phía sau"],[35,"みぎ (右)","bên phải"],[35,"ひだり (左)","bên trái"],[35,"なか (中)","bên trong"],[35,"そと (外)","bên ngoài"],[35,"となり (隣)","bên cạnh, nhà bên"],[35,"ちかく (近く)","gần, vùng gần"],[35,"あいだ (間)","giữa"],[35,"~など","~ v.v., chẳng hạn"],[35,"いちばん (一番)","nhất, số một"],[35,"いちばん うえ (一番上)","trên cùng"],[35,"だん (段)","tầng (của kệ), bậc"],[35,"め (目)","mắt, thứ ~ (đếm thứ tự)"],[35,"チリソース","tương ớt"],[35,"おく (奥)","phía trong cùng, sâu bên trong"],[35,"スパイス","gia vị"],[35,"コーナー","góc, khu vực"],
+[36,"かかる","mất (thời gian, tiền)"],[36,"ひとつ (一つ)","1 cái"],[36,"ふたつ (二つ)","2 cái"],[36,"みっつ (三つ)","3 cái"],[36,"よっつ (四つ)","4 cái"],[36,"いつつ (五つ)","5 cái"],[36,"むっつ (六つ)","6 cái"],[36,"ななつ (七つ)","7 cái"],[36,"やっつ (八つ)","8 cái"],[36,"ここのつ (九つ)","9 cái"],[36,"とお (十)","10 cái"],[36,"いくつ","mấy cái, mấy tuổi"],[36,"ひとり (一人)","1 người"],[36,"ふたり (二人)","2 người"],
+[37,"~にん (人)","~ người (3 người trở lên)"],[37,"~だい (台)","~ cái, chiếc (máy móc, xe)"],[37,"~まい (枚)","~ tờ, tấm (vật mỏng, phẳng)"],[37,"~かい (回)","~ lần"],[37,"りんご","quả táo"],[37,"みかん","quả quýt"],[37,"サンドイッチ","bánh sandwich"],[37,"カレー","món cà ri"],[37,"カレーライス","cơm cà ri"],[37,"アイスクリーム","kem"],[37,"きって (切手)","tem"],[37,"ハガキ","bưu thiếp"],[37,"ふうとう (封筒)","phong bì"],[37,"そくたつ (速達)","chuyển phát nhanh"],
+[38,"かきとめ (書留)","thư bảo đảm"],[38,"こうくうびん (航空便)","gửi đường hàng không"],[38,"エアメール","thư gửi hàng không"],[38,"ふなびん (船便)","gửi đường biển"],[38,"りょうしん (両親)","bố mẹ"],[38,"きょうだい (兄弟)","anh chị em"],[38,"あに (兄)","anh trai (của mình)"],[38,"おにいさん (お兄さん)","anh trai (của người khác)"],[38,"あね (姉)","chị gái (của mình)"],[38,"おねえさん (お姉さん)","chị gái (của người khác)"],[38,"おとうと (弟)","em trai (của mình)"],[38,"おとうとさん (弟さん)","em trai (của người khác)"],[38,"いもうと (妹)","em gái (của mình)"],[38,"いもうとさん (妹さん)","em gái (của người khác)"],
+[39,"がいこく (外国)","nước ngoài"],[39,"~しゅうかん (週間)","~ tuần"],[39,"~かげつ (か月)","~ tháng"],[39,"~ねん (年)","~ năm"],[39,"~ぐらい","khoảng ~"],[39,"どのくらい","bao lâu, bao nhiêu"],[39,"ぜんぶ (全部)","tất cả"],[39,"みんな","mọi người"],[39,"~だけ","chỉ ~"],[39,"いらっしゃいませ","xin mời quý khách (chào khách)"],[39,"いい てんき (いい天気)","thời tiết đẹp"],[39,"おでかけ (お出かけ)","đi ra ngoài"],[39,"いって まいります (行ってまいります)","tôi đi đây (chào khi ra khỏi nhà)"],[39,"オーストラリア","nước Úc"],
+[40,"かんたん (簡単)","đơn giản, dễ"],[40,"ちかい (近い)","gần"],[40,"とおい (遠い)","xa"],[40,"はやい (速い)","nhanh"],[40,"おそい (遅い)","chậm, muộn"],[40,"おおい (多い)","nhiều"],[40,"すくない (少ない)","ít"],[40,"あたたかい (暖かい / 温かい)","ấm"],[40,"すずしい (涼しい)","mát"],[40,"あまい (甘い)","ngọt"],[40,"からい (辛い)","cay"],[40,"おもい (重い)","nặng"],[40,"かるい (軽い)","nhẹ"],[40,"きせつ (季節)","mùa (trong năm)"],[40,"はる (春)","mùa xuân"],
+[41,"なつ (夏)","mùa hè"],[41,"あき (秋)","mùa thu"],[41,"ふゆ (冬)","mùa đông"],[41,"てんき (天気)","thời tiết"],[41,"あめ (雨)","mưa"],[41,"ゆき (雪)","tuyết"],[41,"くもり (曇り)","trời nhiều mây"],[41,"ホテル","khách sạn"],[41,"くうこう (空港)","sân bay"],[41,"うみ (海)","biển"],[41,"せかい (世界)","thế giới"],[41,"パーティー","bữa tiệc"],[41,"まつり (祭り)","lễ hội"],[41,"しけん (試験)","kỳ thi"],[41,"すきやき","món sukiyaki"],
+[42,"さしみ (刺身)","sashimi, cá sống"],[42,"すし (寿司)","sushi"],[42,"てんぷら (天ぷら)","tempura"],[42,"いけばな (生け花)","cắm hoa Nhật"],[42,"こうよう (紅葉)","lá đỏ mùa thu"],[42,"どちらも","cả hai"],[42,"ずっと","suốt, hơn hẳn (nhiều)"],[42,"はじめて (初めて)","lần đầu tiên"],[42,"ただいま","tôi về rồi đây"],[42,"おかえりなさい (お帰りなさい)","bạn về rồi à"],[42,"すごい","giỏi quá, tuyệt vời"],[42,"でも","nhưng, tuy nhiên"],[42,"つかれる (疲れる)","mệt"],[42,"ぎおんまつり (祇園祭)","lễ hội Gion (Kyoto)"],[42,"ほんこん (香港)","Hồng Kông"],[42,"シンガポール","Singapore"],
+[43,"あそぶ (遊ぶ)","chơi"],[43,"およぐ (泳ぐ)","bơi"],[43,"むかえる (迎える)","đón"],[43,"だす (出す)","lấy ra, gửi"],[43,"てがみを だす (手紙を出す)","gửi thư"],[43,"はいる (入る)","vào"],[43,"でる (出る)","ra, rời khỏi"],[43,"けっこん (結婚)","kết hôn"],[43,"かいもの (買い物)","mua sắm"],[43,"しょくじ (食事)","bữa ăn, ăn cơm"],[43,"さんぽ (散歩)","đi dạo"],[43,"ほしい (欲しい)","muốn có"],[43,"さびしい (寂しい)","cô đơn, buồn"],[43,"ひろい (広い)","rộng"],
+[44,"せまい (狭い)","hẹp, chật"],[44,"しやくしょ (市役所)","tòa thị chính, ủy ban thành phố"],[44,"プール","bể bơi"],[44,"かわ (川)","sông"],[44,"けいざい (経済)","kinh tế"],[44,"びじゅつ (美術)","mỹ thuật"],[44,"つり (釣り)","câu cá"],[44,"スキー","trượt tuyết"],[44,"かいぎ (会議)","cuộc họp"],[44,"とうろく (登録)","đăng ký"],[44,"しゅうまつ (週末)","cuối tuần"],[44,"~ごろ","khoảng (mốc giờ), VD: 3じごろ"],[44,"なにか (何か)","cái gì đó"],[44,"どこか","đâu đó"],
+[45,"おなか","bụng"],[45,"おなかが すく (お腹が空く)","đói bụng"],[45,"のどが かわく (喉が渇く)","khát nước"],[45,"そうする","làm như vậy"],[45,"ごちゅうもん (ご注文)","đơn gọi món, yêu cầu đặt hàng"],[45,"ていしょく (定食)","cơm suất, set meal"],[45,"ぎゅうどん (牛丼)","cơm bò (gyudon)"],[45,"しょうしょう (少々)","một chút"],[45,"おまちください (お待ちください)","xin vui lòng chờ"],[45,"べつべつに (別々に)","riêng ra, tách riêng"],[45,"ロシア","Nga"]
+];
+const DAYS=[...new Set(WORDS.map(w=>w[0]))];
+const KEY="minna-box-v1";
+let box={}; try{box=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(box))}catch(e){}};
+const id=w=>w[0]+"|"+w[1];
+// chọn ngày theo #days=..; không có thì chỉ chọn 2 ngày mới nhất
+function initSel(){
+  const s=new Set((location.hash.match(/days=([\d,]+)/)?.[1]||"").split(",").map(Number).filter(d=>DAYS.includes(d)));
+  return s.size?s:new Set(DAYS.slice(-2));
+}
+let sel=initSel();
+let mode="card", dir="jv", queue=[], cur=null, flipped=false, score={ok:0,n:0};
+const $=s=>document.querySelector(s), stage=$("#stage");
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function buildDays(){
+  $("#days").innerHTML=DAYS.map(d=>`<label class="chip"><input type="checkbox" data-d="${d}" ${sel.has(d)?"checked":""}>Ngày ${d}</label>`).join("");
+  document.querySelectorAll("#days input").forEach(i=>i.onchange=()=>{
+    const d=+i.dataset.d; i.checked?sel.add(d):sel.delete(d); if(!sel.size){sel.add(d);i.checked=true} start();
+  });
+}
+function start(){
+  const pool=WORDS.filter(w=>sel.has(w[0]));
+  // từ box thấp (chưa thuộc) lên trước, cùng box thì xáo trộn
+  queue=shuf(pool).sort((a,b)=>(box[id(a)]||0)-(box[id(b)]||0));
+  score={ok:0,n:0}; next();
+}
+function next(){
+  if(!queue.length){stage.innerHTML=`<div class="card"><div class="big">Xong lượt này 🎉</div><div class="hint">${mode==="quiz"?`Đúng ${score.ok}/${score.n}`:mode==="sent"?`Đã đặt ${score.n} câu`:""}</div></div>${mode==="sent"&&score.n?`<button onclick="copySent()" style="width:100%;padding:12px;margin-bottom:8px">Sao chép các câu vừa đặt để gửi Claude chấm</button>`:""}<button class="pri" onclick="start()" style="width:100%;padding:12px">Làm lượt mới</button>`;meta();return}
+  cur=queue.shift(); flipped=false; mode==="card"?drawCard():mode==="quiz"?drawQuiz():drawSent(); meta();
+}
+function meta(){
+  const pool=WORDS.filter(w=>sel.has(w[0])), known=pool.filter(w=>(box[id(w)]||0)>=2).length;
+  $("#meta").textContent=`Còn ${queue.length+(cur&&!(!queue.length&&stage.innerHTML.includes("Xong"))?1:0)} trong lượt · đã thuộc ${known}/${pool.length} từ đã chọn`;
+}
+const front=w=>dir==="jv"?w[1]:w[2], back=w=>dir==="jv"?w[2]:w[1];
+// ===== Nghe đọc (giọng tiếng Nhật có sẵn trong trình duyệt/hệ điều hành) =====
+let autoSpeak=false; try{autoSpeak=localStorage.getItem("minna-auto")==="1"}catch(e){}
+function jpText(w){ // bỏ phần kanji trong ngoặc, dấu ~, và phần sau "/"
+  return w[1].replace(/\s*\(.*?\)\s*/g,"").split("/")[0].replace(/[~○]/g,"").replace(/\s+/g,"");
+}
+function say(w){
+  if(!("speechSynthesis" in window)) return;
+  const u=new SpeechSynthesisUtterance(jpText(w)); u.lang="ja-JP"; u.rate=0.85;
+  const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith("ja")); if(v) u.voice=v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+const spkBtn=()=>`<button class="spk" onclick="event.stopPropagation();say(cur)">🔊 Nghe</button>`;
+function cardHTML(){
+  const jpShown=(dir==="jv")!==flipped;
+  return `<div class="big">${flipped?back(cur):front(cur)}</div>${jpShown?spkBtn():""}<div class="hint">${flipped?"":"chạm để lật"}</div>`;
+}
+function drawCard(){
+  stage.innerHTML=`<div class="card" id="c">${cardHTML()}</div>
+  <div class="actions" id="a" style="visibility:hidden"><button onclick="rate(false)"><span class="bad">Chưa nhớ</span></button><button onclick="rate(true)"><span class="ok">Nhớ rồi</span></button></div>`;
+  $("#c").onclick=()=>{flipped=!flipped;$("#c").innerHTML=cardHTML();$("#a").style.visibility=flipped?"visible":"hidden";if(autoSpeak&&(dir==="jv")!==flipped)say(cur)};
+  if(autoSpeak&&dir==="jv") say(cur);
+}
+function rate(ok){
+  const k=id(cur); box[k]=ok?Math.min((box[k]||0)+1,3):0; save();
+  if(!ok) queue.splice(Math.min(3,queue.length),0,cur); // hỏi lại sau vài thẻ
+  next();
+}
+function drawQuiz(){
+  const right=back(cur);
+  const others=shuf(WORDS.filter(w=>back(w)!==right)).slice(0,3);
+  const opts=shuf([cur,...others]);
+  stage.innerHTML=`<div class="card" style="cursor:default"><div class="big">${front(cur)}</div>${dir==="jv"?spkBtn():""}</div><div class="opts">${opts.map((w,i)=>`<button data-i="${i}">${back(w)}</button>`).join("")}</div>`;
+  document.querySelectorAll(".opts button").forEach((b,i)=>b.onclick=()=>{
+    const ok=back(opts[i])===right; score.n++; if(ok)score.ok++;
+    const k=id(cur); box[k]=ok?Math.min((box[k]||0)+1,3):0; save();
+    document.querySelectorAll(".opts button").forEach((x,j)=>{x.disabled=true;if(back(opts[j])===right)x.classList.add("right")});
+    if(!ok){b.classList.add("wrong");queue.splice(Math.min(3,queue.length),0,cur)}
+    if(autoSpeak&&dir==="vj") say(cur);
+    setTimeout(next,ok?(autoSpeak?1200:500):1800);
+  });
+  if(autoSpeak&&dir==="jv") say(cur);
+}
+// ===== Đặt câu: tự đặt câu với từ mới, trang kiểm tra có dùng từ không, rồi sao chép để gửi chấm =====
+let sentLog=[];
+function patterns(w){
+  const t=w[1];
+  if(/^~/.test(t)) return ["~を ~ください","~は ~です (có số + đơn vị đếm)"];
+  if(/\(な\)/.test(t)) return ["~は ~です","~で ~です (nối tính từ)","~より ~です (so sánh)"];
+  if(/い(\s|\(|$)/.test(t) && !/\(な\)/.test(t)) return ["~は ~です","~く ありません","~くて ~です (nối)","~より ~です / ~が いちばん ~です"];
+  return ["~は ~です","~が あります / います","~を ください / ~を V ます","~から ~まで ~ます"];
+}
+function keys(w){ // các dạng chấp nhận: kana và kanji trong ngoặc
+  const out=new Set(), base=jpText(w); if(base) out.add(base);
+  (w[1].match(/\(([^)]*)\)/g)||[]).forEach(m=>m.slice(1,-1).split("/").forEach(x=>{const k=x.replace(/[~○\s]/g,""); if(k&&k!=="な") out.add(k)}));
+  w[1].replace(/\s*\(.*?\)\s*/g,"").split("/").forEach(x=>{const b=x.replace(/[~○\s]/g,""); if(b) out.add(b)});
+  return [...out];
+}
+function drawSent(){
+  const pats=patterns(cur);
+  stage.innerHTML=`<div class="card sent" style="cursor:default"><div class="big">${cur[1]}</div><div class="hint">${cur[2]}</div>${spkBtn()}
+  <div class="pat">Gợi ý mẫu: ${pats.join(" · ")}</div></div>
+  <textarea id="sent" rows="2" placeholder="Gõ 1 câu tiếng Nhật có dùng từ này (hiragana/kanji đều được)"></textarea>
+  <div class="actions" style="margin-top:8px"><button id="sk">Bỏ qua</button><button class="pri" id="sg">Kiểm tra &amp; lưu</button></div><div class="res" id="res"></div>`;
+  $("#sent").focus();
+  $("#sk").onclick=()=>next();
+  $("#sg").onclick=()=>{
+    const v=$("#sent").value.trim(); if(!v){$("#res").innerHTML='<span class="bad">Chưa gõ câu nào.</span>';return}
+    const clean=v.replace(/\s+/g,""), has=keys(cur).some(k=>clean.includes(k));
+    sentLog.push({w:cur[1],m:cur[2],s:v,has}); score.n++;
+    box[id(cur)]=Math.max(box[id(cur)]||0,1); save();
+    $("#res").innerHTML=(has?'<span class="ok">✓ Câu có dùng từ này.</span>':'<span class="bad">✗ Chưa thấy từ này trong câu (kiểm tra lại cách viết).</span>')+
+      `<div class="hint">Tự soát: câu kết thúc bằng です/ます đúng thì? Trợ từ (は/が/を/に/で) đúng chưa? Quá khứ nếu có きのう?</div><button class="pri" id="nx" style="width:100%;margin-top:8px;padding:10px">Từ tiếp</button>`;
+    $("#sg").disabled=true; $("#nx").onclick=next; $("#nx").focus();
+  };
+}
+function copySent(){
+  const t=sentLog.map((x,i)=>`${i+1}. ${x.w} (${x.m}): ${x.s}`).join("\n");
+  (navigator.clipboard?navigator.clipboard.writeText("Chấm giúp tôi các câu đặt với từ mới:\n"+t):Promise.reject()).then(()=>alert("Đã sao chép. Dán vào chat với Claude."),()=>{prompt("Sao chép đoạn này:",t)});
+}
+function setMode(m){mode=m;["card","quiz","sent"].forEach(x=>$("#m-"+x).classList.toggle("on",m===x));if(m==="sent")sentLog=[];start()}
+$("#m-card").onclick=()=>setMode("card"); $("#m-quiz").onclick=()=>setMode("quiz"); $("#m-sent").onclick=()=>setMode("sent");
+$("#dir").onclick=()=>{dir=dir==="jv"?"vj":"jv";$("#dir").textContent=dir==="jv"?"Nhật → Việt":"Việt → Nhật";start()};
+$("#reset").onclick=()=>{if(confirm("Xóa tiến độ đã lưu?")){box={};save();start()}};
+const autoLabel=()=>{$("#auto").textContent="Tự đọc: "+(autoSpeak?"Bật":"Tắt");$("#auto").classList.toggle("on",autoSpeak)};
+$("#auto").onclick=()=>{autoSpeak=!autoSpeak;try{localStorage.setItem("minna-auto",autoSpeak?"1":"0")}catch(e){}autoLabel();if(autoSpeak&&cur)say(cur)};
+autoLabel();
+$("#all").onclick=()=>{sel=sel.size===DAYS.length?new Set(DAYS.slice(-2)):new Set(DAYS);buildDays();start()};
+// mở lại cùng tab với #days khác thì tự cập nhật, không cần tải lại trang
+window.addEventListener("hashchange",()=>{sel=initSel();buildDays();start()});
+buildDays(); start();
+</script>
+</body>
+</html>

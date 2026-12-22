@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ôn ngữ pháp</title>
+<style>
+:root{--bg:#fafafa;--fg:#222;--card:#fff;--bd:#ddd;--ok:#1a7f37;--ng:#c62828;--ac:#2f6fed}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1d;--fg:#eee;--card:#262629;--bd:#444;--ok:#5fd07a;--ng:#ff7b72;--ac:#7aa7ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin:12px 0}
+button{font:inherit;padding:6px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+input[type=text]{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);width:9em}
+.jp{font-size:20px}.hint{color:#888}.ok{color:var(--ok)}.ng{color:var(--ng)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+li{margin:4px 0}small{color:#888}
+</style></head><body><main>
+<h1>Ôn ngữ pháp</h1>
+<div class="card"><b>10 phút hôm nay</b> <small id="today"></small>
+<div id="todo"></div></div>
+
+<div class="bar">
+<button class="p" id="b5">5 câu trộn ngẫu nhiên</button>
+<button id="b10">10 câu</button>
+<button id="bErr">Ôn lại sổ lỗi</button>
+<button id="bSay">Đặt câu về đời bạn</button>
+</div>
+<div id="quiz"></div>
+<div class="card"><b>Sổ lỗi</b> <small>(câu sai được lưu, đúng 2 lần liên tiếp thì bỏ)</small><div id="errs"></div>
+<button id="clr">Xóa sổ lỗi</button></div>
+
+<script>
+// [gợi ý Việt, câu có ＿, đáp án, mẫu]
+const Q=[
+["Hôm qua tôi đã xem phim","きのう えいがを ＿。 (みます)","みました","quá khứ sau きのう"],
+["Tôi muốn có xe mới","わたしは あたらしい くるまが ＿です。","ほしい","N が ほしい"],
+["Bạn tôi muốn có xe mới (nhìn từ ngoài)","ともだちは あたらしい くるまを ＿います。","ほしがって","ほしがる (người thứ ba)"],
+["Tôi muốn đi Nhật","わたしは にほんへ ＿です。 (いきます)","いきたい","V たい"],
+["Bạn tôi muốn đi Nhật","ともだちは にほんへ ＿います。 (いきます)","いきたがって","V たがる"],
+["Vừa nghe nhạc vừa học","おんがくを き＿ べんきょうします。","ながら","V ながら"],
+["Ăn sáng xong rồi đi học","あさごはんを たべ＿、がっこうへ いきます。","て","nối V bằng て"],
+["Phòng này yên tĩnh và đẹp","この へやは しずか＿、きれいです。","で","nối tính từ な bằng で"],
+["Cái này rẻ và ngon","これは やす＿、おいしいです。","くて","nối tính từ い bằng くて"],
+["Viết chữ đẹp","きれい＿ かきます。","に","tính từ な + に + V"],
+["Cắt giấy nhỏ bằng kéo","はさみで かみを ちいさ＿ きります。","く","tính từ い + く + V"],
+["Tôi hiểu tiếng Nhật","にほんご＿ わかります。","が","が với わかる"],
+["Tôi thích âm nhạc","おんがく＿ すきです。","が","が với すき"],
+["Mỗi sáng tôi chạy bộ","まいあさ ジョギングして＿。","います","V ています (thói quen)"],
+["Chị ấy đã kết hôn","かのじょは けっこん＿ います。","して","V ています (trạng thái)"],
+["Bạn biết không? — Không, tôi không biết","しっていますか。 いいえ、＿。","しりません","phủ định của しる"],
+["Không được chụp ảnh ở đây","ここで しゃしんを とっ＿は いけません。","て","V てはいけません"],
+["Xin hãy viết tên ở đây","ここに なまえを かい＿ ください。","て","V てください"],
+["Tôi thử ăn","にほんりょうりを たべて＿ます。","み","V てみます"],
+["Tôi làm cho bạn xem","ダンスを やって＿ます。","みせ","V てみせます"],
+["Trời mưa, gió to, nên ở nhà","あめも ふっている＿、かぜも つよい＿、いえに います。","し","V し (liệt kê lý do)"],
+["Táo, chuối… (ví dụ)","りんご＿ バナナ＿ かいました。","とか","N とか N とか"],
+["Tôi từng đi Nhật","にほんへ いった＿ あります。","ことが","V たことがある"],
+["Tôi quyết định sống ở Nhật","にほんに すむ＿ します。","ことに","V ることにする"],
+["Tháng sau được quyết định đi Hokkaido (bên ngoài quyết)","らいげつ ほっかいどうへ いく＿ なりました。","ことに","V ることになる"],
+["Tôi vừa ăn xong","いま ごはんを たべた＿です。","ばかり","V たばかり"],
+["Tôi vừa mới ăn xong (đúng lúc đó)","ちょうど ごはんを たべた＿です。","ところ","V たところ"],
+["Đi mua sắm","デパートへ かいもの＿ いきます。","に","V bỏ ます + に いきます"],
+["Cái bút này dễ viết","この ペンは かき＿です。","やすい","V bỏ ます + やすい"],
+["Ăn quá nhiều","たべ＿ました。","すぎ","V bỏ ます + すぎる"],
+["Mua nước rồi quay lại","コンビニで ジュースを かって＿。","きます","V てきます"],
+["Xin phép về trước","さきに ＿。","しつれいします","chào khi tan làm"],
+["Con chó ở trong phòng","いぬは へやに ＿。","います","いる (người, động vật)"],
+["Quyển sách ở trên bàn","ほんは つくえの うえに ＿。","あります","ある (đồ vật)"],
+["Pin ở trong hộp","はこの ＿に でんちが あります。","なか","vị trí"],
+["Công viên ở cạnh hiệu sách","ほんやの ＿に こうえんが あります。","となり","vị trí"],
+["Vì trời mưa nên không đi","あめ＿、でかけません。","なので","~ので (N + なので)"],
+["Bạn tôi nói 'cảm ơn', mình đáp thân mật","「ありがとう」 「＿」","いいよ","đáp lời cảm ơn"],
+["Dạo này bận","＿ いそがしいです。","このごろ","このごろ"],
+["Hôm nọ gặp bạn","＿ ともだちに あいました。","このあいだ","このあいだ"],
+["Xin lỗi, bạn chờ giúp: rút gọn まってください","＿ 。","まって","まって = まってください"],
+["Đang chờ (thân mật): まっています","＿ 。","まってる","まっている → まってる"],
+["Hỏi xin phép thân mật: V てもいいですか","ここで たべて＿？","いい","V ていい？"],
+["Mấy người nhỉ? (nhớ lại)","なんにん＿？","っけ","~っけ"],
+["Triệu chứng: ho","＿が でます。 (ho)","せき","triệu chứng"],
+["Nơi đó thế nào? Trả lời: yên tĩnh","どんな ところですか。 しずか＿ ところです。","な","Adj + ところ"],
+["Hơn nữa, thêm nữa (= また)","＿ ひとつ おねがいします。","さらに","さらに = また"],
+["Đọc được thì đọc được, nhưng chỉ từ đơn giản","よめる＿ よめる けど、かんたんな ことば だけ よめます。","ことは","V ることは V けど"],
+["Tất cả những gì về Nhật Bản","にほん＿ こと","の","N の こと"],
+["Đừng bận tâm","＿。","きにしないで","気にしないで"],
+["Chủ nhà mời ăn, mình đáp khi bắt đầu ăn","＿。","いただきます","khi ăn"],
+];
+const $=s=>document.querySelector(s);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let errs=get("np-errs",{});   // {index:streak}
+let cur=[],pos=0,score=0;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function norm(s){return s.replace(/[\s　]/g,"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))}
+function start(idxs){cur=idxs;pos=0;score=0;show()}
+function show(){
+  const box=$("#quiz");
+  if(pos>=cur.length){box.innerHTML=`<div class="card"><b>Xong!</b> Đúng ${score}/${cur.length}.</div>`;draw();return}
+  const q=Q[cur[pos]];
+  box.innerHTML=`<div class="card"><small>Câu ${pos+1}/${cur.length}</small><div class="hint">${q[0]}</div>
+  <div class="jp">${q[1].replace("＿","<b>＿＿</b>")}</div>
+  <p><input type="text" id="ans" autocomplete="off" autofocus> <button class="p" id="chk">Kiểm tra</button> <button id="skip">Không biết</button></p><div id="res"></div></div>`;
+  const a=$("#ans");a.focus();
+  a.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)check(false)});
+  $("#chk").onclick=()=>check(false);$("#skip").onclick=()=>check(true);
+}
+function check(skip){
+  const i=cur[pos],q=Q[i],v=$("#ans").value;
+  const ok=!skip&&norm(v)===norm(q[2]);
+  if(ok){score++;if(i in errs){errs[i]++;if(errs[i]>=2)delete errs[i]}}
+  else errs[i]=0;
+  set("np-errs",errs);
+  $("#res").innerHTML=(ok?'<span class="ok">Đúng ✓</span>':'<span class="ng">Chưa đúng</span>')+` — đáp án: <b>${q[2]}</b> <small>(${q[3]})</small> <button class="p" id="nx">Tiếp</button>`;
+  $("#chk").disabled=$("#skip").disabled=true;
+  $("#nx").onclick=()=>{pos++;show()};$("#nx").focus();
+  draw();
+}
+function draw(){
+  const ks=Object.keys(errs);
+  $("#errs").innerHTML=ks.length?"<ul>"+ks.map(i=>`<li>${Q[i][3]}: ${Q[i][1].replace("＿",`<b>${Q[i][2]}</b>`)}</li>`).join("")+"</ul>":"<p><small>Chưa có lỗi nào.</small></p>";
+}
+$("#b5").onclick=()=>start(shuffle(Q.map((_,i)=>i)).slice(0,5));
+$("#b10").onclick=()=>start(shuffle(Q.map((_,i)=>i)).slice(0,10));
+$("#bErr").onclick=()=>{const ks=Object.keys(errs).map(Number);if(!ks.length){$("#quiz").innerHTML='<div class="card">Sổ lỗi trống, tuyệt!</div>';return}start(shuffle(ks))};
+$("#clr").onclick=()=>{errs={};set("np-errs",errs);draw()};
+const topics=["V てみます","V てください","V たい","V ています (thói quen)","V たことがある","V ことにする","~ので","N とか N とか","~し","V ながら"];
+$("#bSay").onclick=()=>{const t=shuffle(topics).slice(0,2);$("#quiz").innerHTML=`<div class="card"><b>Tự đặt 2 câu về đời thật của bạn</b><ul>${t.map(x=>`<li>${x}</li>`).join("")}</ul><small>Viết ra giấy hoặc nói thành tiếng. Gửi tôi nếu muốn được chấm.</small></div>`};
+// checklist 10 phút, lưu theo ngày
+const day=new Date().toISOString().slice(0,10);$("#today").textContent=day;
+const items=["3 câu dịch Việt → Nhật","Làm 5 câu trộn","Tự đặt 2 câu về đời thật","Đọc sổ lỗi 1 phút"];
+let done=get("np-todo",{});if(done.day!==day)done={day,v:[]};
+function todo(){$("#todo").innerHTML=items.map((t,i)=>`<label><input type="checkbox" data-i="${i}" ${done.v.includes(i)?"checked":""}> ${t}</label><br>`).join("");
+  document.querySelectorAll("#todo input").forEach(c=>c.onchange=()=>{const i=+c.dataset.i;done.v=c.checked?[...new Set([...done.v,i])]:done.v.filter(x=>x!==i);set("np-todo",done)})}
+todo();draw();
+</script></main></body></html>
