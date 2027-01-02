@@ -147,7 +147,7 @@ function make(){
   if(!selBai.size){alert("Chọn ít nhất 1 bài");return}
   cfg={kj:document.querySelector("input[name=kj]:checked").value,n:+document.querySelector("input[name=len]:checked").value,err:$("#errfirst").checked};
   const pool=WORDS.filter(w=>selBai.has(D2B[w[0]]));
-  const f=cfg.n/60, c={I:Math.round(10*f),II:Math.round(12*f),III:Math.round(25*f),IV:Math.round(8*f),V:Math.round(5*f),VI:Math.max(1,Math.round(2*f))};
+  const f=cfg.n/60, c={I:Math.round(10*f),II:Math.round(12*f),III:Math.round(25*f),IV:Math.round(8*f),V:Math.round(8*f),VI:Math.max(1,Math.round(2*f))};
   const sw0=new Set(SEEN.W||[]);
   const prio=arr=>{let a=shuf(arr); a=[...a.filter(w=>!sw0.has(wid(w))),...a.filter(w=>sw0.has(wid(w)))]; if(cfg.err) a=[...a.filter(w=>ERR.has(wid(w))),...a.filter(w=>!ERR.has(wid(w)))]; return a};
   const used=new Set(); const take=(arr,n)=>{const out=[];for(const w of arr){if(out.length>=n)break;if(used.has(wid(w)))continue;used.add(wid(w));out.push(w)}return out};
@@ -162,9 +162,8 @@ function make(){
   clz.forEach(x=>items.push(mkIII(x)));
   // IV: từ dễ nhầm
   fresh("IV",CONF.filter(x=>pool.some(w=>w[0]>=x.d)),x=>x.q,c.IV).forEach(x=>items.push({sec:"IV",type:"mc",prompt:`<div class="pv">${x.q}</div>`,opts:shuf(x.o.map((t,i)=>({t,ok:i===0}))),expl:x.e,wl:[]}));
-  // V: đặt câu
-  const sw=take(prio(elig.filter(w=>w.p.kana.length>=2&&!/^(はい|いいえ)$/.test(w.p.kana))),c.V);
-  items.push({sec:"V",type:"sent",words:sw});
+  // V: trắc nghiệm nghĩa / từ
+  take(prio(elig.filter(w=>w.p.kana.length>=2&&!/^(はい|いいえ)$/.test(w.p.kana))),c.V).forEach((w,k)=>items.push(mkV(w,pool,k%2===0)));
   // VI: nghe
   take(prio(elig.filter(w=>w.p.kana.length>=3)),c.VI).forEach(w=>items.push({sec:"VI",type:"listen",w,prompt:`<button onclick="say('${w.p.kana}')">🔊 Nghe</button> <span class="hint">bấm nghe vài lần, gõ nghĩa tiếng Việt</span>`,ans:`${esc(disp(w,"mix"))} = ${esc(w[2])}`}));
   const sw2=new Set(SEEN.W||[]); used.forEach(i=>sw2.add(i));
@@ -182,6 +181,18 @@ function mkII(w,pool){
   const hint=`gợi ý: ${w.p.kana.length} ký tự kana, bắt đầu bằng 「${esc(w.p.kana[0])}」`;
   return {sec:"II",type:"type",w,keys:keysOf(w),prompt:`<div class="pv">${esc(w[2])}</div><div class="hint">${hint}</div>`,ans:esc(ans)};
 }
+function mkV(w,pool,toVi){
+  const cand=shuf(pool.filter(x=>x!==w&&x[2]!==w[2]&&x.p.kana&&!x.p.tilde));
+  if(toVi){
+    const ds=[],seen=new Set([w[2]]); for(const x of cand){if(ds.length>=3)break;if(seen.has(x[2]))continue;seen.add(x[2]);ds.push(x)}
+    const opts=shuf([{t:esc(w[2]),ok:true},...ds.map(x=>({t:esc(x[2]),ok:false}))]);
+    return {sec:"V",type:"mc",w,prompt:`<div class="p">${esc(disp(w,cfg.kj))}</div><div class="hint">chọn nghĩa đúng</div>`,opts,expl:"",wl:[w]};
+  }
+  const m=cfg.kj==="kana"?"kana":"mix", ds=[],seen=new Set([disp(w,m)]);
+  for(const x of cand){if(ds.length>=3)break;const t=disp(x,m);if(seen.has(t))continue;seen.add(t);ds.push(x)}
+  const opts=shuf([{t:esc(disp(w,m)),ok:true},...ds.map(x=>({t:esc(disp(x,m)),ok:false}))]);
+  return {sec:"V",type:"mc",w,prompt:`<div class="pv">${esc(w[2])}</div><div class="hint">chọn từ tiếng Nhật đúng</div>`,opts,expl:"",wl:[w]};
+}
 function dispKana(k,mode){const w=(byKana[k]||[])[0]; return w?disp(w,mode):k}
 function mkIII(x){
   const [s,a,ds,vb]=x;
@@ -196,7 +207,7 @@ const SEC={I:["I. Đọc nghĩa","Đọc từ tiếng Nhật, gõ nghĩa tiếng
  II:["II. Nhớ từ","Cho nghĩa tiếng Việt, gõ từ tiếng Nhật (gõ hiragana là được)."],
  III:["III. Điền chỗ trống","Chọn từ đúng để hoàn thành câu."],
  IV:["IV. Từ dễ nhầm","Chọn từ đúng. Phần này luôn hiện kanji."],
- V:["V. Đặt câu","Mỗi từ đặt 1 câu. Nộp bài xong, sao chép các câu và gửi Claude chấm."],
+ V:["V. Trắc nghiệm từ vựng","Chọn nghĩa đúng, hoặc chọn từ tiếng Nhật đúng cho nghĩa đã cho."],
  VI:["VI. Nghe","Nghe từ, gõ nghĩa tiếng Việt, rồi tự chấm sau khi nộp bài."]};
 function render(){
   let h="",cur="",n=0;
@@ -274,11 +285,10 @@ function summary(){
     ws.forEach(w=>{ if(!w)return; if(it.ok===true)rightW.set(wid(w),w); else if(it.ok===false||it.ok===undefined&&false)wrongW.set(wid(w),w); else if(it.type==="type"||it.type==="mc")wrongW.set(wid(w),w)});
   });
   rightW.forEach((w,k)=>{if(!wrongW.has(k))ERR.delete(k)}); wrongW.forEach((w,k)=>ERR.add(k)); saveErr(); $("#errn").textContent=ERR.size?`(đang có ${ERR.size} từ)`:"";
-  const names={I:"I. Đọc nghĩa",II:"II. Nhớ từ",III:"III. Điền chỗ trống",IV:"IV. Từ dễ nhầm",VI:"VI. Nghe"};
+  const names={I:"I. Đọc nghĩa",II:"II. Nhớ từ",III:"III. Điền chỗ trống",IV:"IV. Từ dễ nhầm",V:"V. Trắc nghiệm từ vựng",VI:"VI. Nghe"};
   $("#sum").innerHTML=`<div class="panel"><div class="big">${S}/${T} <span class="hint" style="font-size:16px;font-weight:400">(${T?Math.round(S*100/T):0}%)</span></div>
   ${pend?`<div class="hint">Còn ${pend} câu tự chấm (phần I, VI): kéo xuống bấm ✓/✗ để tính điểm.</div>`:""}
   <table>${Object.keys(tot).map(k=>`<tr><td>${names[k]}</td><td>${sc[k]||0}/${tot[k]}</td></tr>`).join("")}</table>
-  <p class="hint">Phần V (đặt câu) không tính điểm, gửi Claude chấm.</p>
   ${wrongW.size?`<b>Từ cần ôn lại (${wrongW.size}), đã lưu vào sổ lỗi:</b><div class="wl">${[...wrongW.values()].map(w=>`<span>${esc(disp(w,"mix"))} = ${esc(w[2])}</span>`).join("")}</div>`:`<p class="good">Chưa có từ sai nào.</p>`}
   ${items.some(it=>it.sec==="IV"&&it.ok===false)?`<b>Cặp từ dễ nhầm đã sai:</b>`+items.filter(it=>it.sec==="IV"&&it.ok===false).map(it=>`<div class="hint" style="margin:4px 0">• ${it.expl}</div>`).join(""):""}
   <div style="margin-top:10px"><button class="pri" onclick="make()">Tạo đề mới</button></div></div>`;
